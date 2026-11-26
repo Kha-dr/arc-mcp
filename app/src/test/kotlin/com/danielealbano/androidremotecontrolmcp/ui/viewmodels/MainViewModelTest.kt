@@ -522,34 +522,10 @@ class MainViewModelTest {
         runTest {
             advanceUntilIdle()
 
-            viewModel.updateTunnelProvider(TunnelProviderType.NGROK)
+            viewModel.updateTunnelProvider(TunnelProviderType.CLOUDFLARE)
             advanceUntilIdle()
 
-            coVerify { settingsRepository.updateTunnelProvider(TunnelProviderType.NGROK) }
-        }
-
-    @Test
-    fun `updateNgrokAuthtoken calls repository and updates input state`() =
-        runTest {
-            advanceUntilIdle()
-
-            viewModel.updateNgrokAuthtoken("test-token")
-            advanceUntilIdle()
-
-            assertEquals("test-token", viewModel.ngrokAuthtokenInput.value)
-            coVerify { settingsRepository.updateNgrokAuthtoken("test-token") }
-        }
-
-    @Test
-    fun `updateNgrokDomain calls repository and updates input state`() =
-        runTest {
-            advanceUntilIdle()
-
-            viewModel.updateNgrokDomain("my-domain.ngrok.app")
-            advanceUntilIdle()
-
-            assertEquals("my-domain.ngrok.app", viewModel.ngrokDomainInput.value)
-            coVerify { settingsRepository.updateNgrokDomain("my-domain.ngrok.app") }
+            coVerify { settingsRepository.updateTunnelProvider(TunnelProviderType.CLOUDFLARE) }
         }
 
     @Test
@@ -571,31 +547,6 @@ class MainViewModelTest {
                 ),
                 viewModel.tunnelStatus.value,
             )
-        }
-
-    @Test
-    fun `serverConfig collection sets ngrok input fields`() =
-        runTest {
-            // Set ngrok fields BEFORE creating ViewModel so initial load picks them up
-            configFlow.value =
-                configFlow.value.copy(
-                    ngrokAuthtoken = "my-authtoken",
-                    ngrokDomain = "my.ngrok.app",
-                )
-            viewModel =
-                MainViewModel(
-                    settingsRepository,
-                    tunnelManager,
-                    storageLocationProvider,
-                    batteryOptimizationManager,
-                    testDispatcher,
-                    approvalCoordinator,
-                    listenerRules,
-                )
-            advanceUntilIdle()
-
-            assertEquals("my-authtoken", viewModel.ngrokAuthtokenInput.value)
-            assertEquals("my.ngrok.app", viewModel.ngrokDomainInput.value)
         }
 
     @Test

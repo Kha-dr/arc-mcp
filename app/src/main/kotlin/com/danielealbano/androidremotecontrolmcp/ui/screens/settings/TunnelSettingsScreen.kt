@@ -77,8 +77,6 @@ fun TunnelSettingsScreen(
     val serverConfig by viewModel.serverConfig.collectAsStateWithLifecycle()
     val serverStatus by viewModel.serverStatus.collectAsStateWithLifecycle()
     val tunnelStatus by viewModel.tunnelStatus.collectAsStateWithLifecycle()
-    val ngrokAuthtokenInput by viewModel.ngrokAuthtokenInput.collectAsStateWithLifecycle()
-    val ngrokDomainInput by viewModel.ngrokDomainInput.collectAsStateWithLifecycle()
     val cloudflareTokenInput by viewModel.cloudflareTokenInput.collectAsStateWithLifecycle()
     val cloudflareExtraArgsInput by viewModel.cloudflareExtraArgsInput.collectAsStateWithLifecycle()
     val tunnelLocalPortInput by viewModel.tunnelLocalPortInput.collectAsStateWithLifecycle()
@@ -212,21 +210,7 @@ fun TunnelSettingsScreen(
                 }
             }
 
-            // ngrok-specific fields
-            AnimatedVisibility(visible = serverConfig.tunnelProvider == TunnelProviderType.NGROK) {
-                Column {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    NgrokConfigFields(
-                        authtoken = ngrokAuthtokenInput,
-                        domain = ngrokDomainInput,
-                        enabled = isEnabled,
-                        onAuthtokenChange = viewModel::updateNgrokAuthtoken,
-                        onDomainChange = viewModel::updateNgrokDomain,
-                    )
-                }
-            }
-
-            // Cloudflare and ngrok forward to http://localhost:<tunnel local port>
+            // Cloudflare forwards to http://localhost:<tunnel local port>
             Column {
                 Spacer(modifier = Modifier.height(8.dp))
                 val portError = tunnelLocalPortFieldError(tunnelLocalPortError, listenerCheck)
@@ -256,7 +240,7 @@ fun TunnelSettingsScreen(
 }
 
 /**
- * Where Cloudflare and ngrok forward, also the service URL to enter in the Cloudflare dashboard for a token-mode
+ * Where Cloudflare forwards, also the service URL to enter in the Cloudflare dashboard for a token-mode
  * tunnel. Digits as ASCII whatever the locale: it is a URL to type.
  */
 internal fun tunnelForwardUrl(config: ServerConfig): String = "http://localhost:${config.tunnelLocalPort}"
@@ -271,85 +255,13 @@ internal fun tunnelLocalPortFieldError(
 private fun providerTitle(provider: TunnelProviderType): String =
     when (provider) {
         TunnelProviderType.CLOUDFLARE -> stringResource(R.string.remote_access_provider_cloudflare)
-        TunnelProviderType.NGROK -> stringResource(R.string.remote_access_provider_ngrok)
     }
 
 @Composable
 private fun providerDescription(provider: TunnelProviderType): String =
     when (provider) {
         TunnelProviderType.CLOUDFLARE -> stringResource(R.string.remote_access_provider_cloudflare_desc)
-        TunnelProviderType.NGROK -> stringResource(R.string.remote_access_provider_ngrok_desc)
     }
-
-@Composable
-private fun NgrokConfigFields(
-    authtoken: String,
-    domain: String,
-    enabled: Boolean,
-    onAuthtokenChange: (String) -> Unit,
-    onDomainChange: (String) -> Unit,
-) {
-    var showAuthtoken by remember { mutableStateOf(false) }
-
-    Column {
-        Text(
-            text = stringResource(R.string.remote_access_ngrok_authtoken_label),
-            style = MaterialTheme.typography.labelLarge,
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        OutlinedTextField(
-            value = authtoken,
-            onValueChange = onAuthtokenChange,
-            singleLine = true,
-            enabled = enabled,
-            visualTransformation =
-                if (showAuthtoken) {
-                    VisualTransformation.None
-                } else {
-                    PasswordVisualTransformation()
-                },
-            trailingIcon = {
-                IconButton(
-                    onClick = { showAuthtoken = !showAuthtoken },
-                ) {
-                    Icon(
-                        imageVector =
-                            if (showAuthtoken) {
-                                Icons.Default.VisibilityOff
-                            } else {
-                                Icons.Default.Visibility
-                            },
-                        contentDescription =
-                            if (showAuthtoken) {
-                                stringResource(R.string.remote_access_ngrok_authtoken_hide)
-                            } else {
-                                stringResource(R.string.remote_access_ngrok_authtoken_show)
-                            },
-                    )
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = stringResource(R.string.remote_access_ngrok_domain_label),
-            style = MaterialTheme.typography.labelLarge,
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        OutlinedTextField(
-            value = domain,
-            onValueChange = onDomainChange,
-            singleLine = true,
-            enabled = enabled,
-            placeholder = {
-                Text(text = stringResource(R.string.remote_access_ngrok_domain_hint))
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
 
 @Composable
 private fun CloudflareModeSelector(

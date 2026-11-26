@@ -112,8 +112,6 @@ class SettingsRepositoryImplTest {
                 assertEquals(ServerConfig.DEFAULT_CERTIFICATE_HOSTNAME, config.certificateHostname)
                 assertFalse(config.tunnelEnabled)
                 assertEquals(TunnelProviderType.CLOUDFLARE, config.tunnelProvider)
-                assertEquals("", config.ngrokAuthtoken)
-                assertEquals("", config.ngrokDomain)
                 assertEquals("", config.deviceSlug)
             }
 
@@ -288,12 +286,12 @@ class SettingsRepositoryImplTest {
             }
 
         @Test
-        fun `an existing install whose HTTPS kept its Cloudflare or ngrok tunnel off gets a random port`() =
+        fun `an existing install whose HTTPS kept its Cloudflare tunnel off gets a random port`() =
             testScope.runTest {
                 val cases =
                     listOf(
                         TunnelProviderType.CLOUDFLARE to null,
-                        TunnelProviderType.NGROK to BindingAddress.NETWORK,
+                        TunnelProviderType.CLOUDFLARE to BindingAddress.NETWORK,
                     )
                 for ((provider, binding) in cases) {
                     dataStore.edit {
@@ -315,13 +313,13 @@ class SettingsRepositoryImplTest {
             }
 
         @Test
-        fun `an existing install keeps the server port when HTTPS did not keep a Cloudflare or ngrok tunnel off`() =
+        fun `an existing install keeps the server port when HTTPS did not keep a Cloudflare tunnel off`() =
             testScope.runTest {
                 val cases =
                     listOf(
                         // HTTPS off, or tunnel disabled: the tunnel ran, or none runs on the port
                         mapOf("https_enabled" to false, "tunnel_enabled" to true) to TunnelProviderType.CLOUDFLARE,
-                        mapOf("https_enabled" to true, "tunnel_enabled" to false) to TunnelProviderType.NGROK,
+                        mapOf("https_enabled" to true, "tunnel_enabled" to false) to TunnelProviderType.CLOUDFLARE,
                     )
                 for ((flags, provider) in cases) {
                     dataStore.edit {
@@ -374,7 +372,7 @@ class SettingsRepositoryImplTest {
         @Test
         fun `an install with a saved tunnel provider counts as existing`() =
             testScope.runTest {
-                dataStore.edit { it[stringPreferencesKey("tunnel_provider")] = TunnelProviderType.NGROK.name }
+                dataStore.edit { it[stringPreferencesKey("tunnel_provider")] = TunnelProviderType.CLOUDFLARE.name }
 
                 assertEquals(ServerConfig.DEFAULT_PORT, repository.getServerConfig().tunnelLocalPort)
             }
@@ -774,13 +772,13 @@ class SettingsRepositoryImplTest {
         fun `explicitly stored provider is preserved`() =
             testScope.runTest {
                 dataStore.edit {
-                    it[stringPreferencesKey("tunnel_provider")] = TunnelProviderType.NGROK.name
+                    it[stringPreferencesKey("tunnel_provider")] = TunnelProviderType.CLOUDFLARE.name
                     it[booleanPreferencesKey("tunnel_enabled")] = true
                 }
 
                 repository.ensureAuthModelMigrated()
 
-                assertEquals(TunnelProviderType.NGROK, repository.serverConfig.first().tunnelProvider)
+                assertEquals(TunnelProviderType.CLOUDFLARE, repository.serverConfig.first().tunnelProvider)
             }
 
         @Test
@@ -797,68 +795,12 @@ class SettingsRepositoryImplTest {
     @DisplayName("updateTunnelProvider")
     inner class UpdateTunnelProvider {
         @Test
-        fun `updates tunnel provider to NGROK`() =
-            testScope.runTest {
-                repository.updateTunnelProvider(TunnelProviderType.NGROK)
-                val config = repository.getServerConfig()
-
-                assertEquals(TunnelProviderType.NGROK, config.tunnelProvider)
-            }
-
-        @Test
         fun `updates tunnel provider to CLOUDFLARE`() =
             testScope.runTest {
-                repository.updateTunnelProvider(TunnelProviderType.NGROK)
                 repository.updateTunnelProvider(TunnelProviderType.CLOUDFLARE)
                 val config = repository.getServerConfig()
 
                 assertEquals(TunnelProviderType.CLOUDFLARE, config.tunnelProvider)
-            }
-    }
-
-    @Nested
-    @DisplayName("updateNgrokAuthtoken")
-    inner class UpdateNgrokAuthtoken {
-        @Test
-        fun `updates ngrok authtoken`() =
-            testScope.runTest {
-                repository.updateNgrokAuthtoken("test-authtoken-abc123")
-                val config = repository.getServerConfig()
-
-                assertEquals("test-authtoken-abc123", config.ngrokAuthtoken)
-            }
-
-        @Test
-        fun `reads persisted ngrok authtoken`() =
-            testScope.runTest {
-                repository.updateNgrokAuthtoken("persisted-token")
-                val config1 = repository.getServerConfig()
-                val config2 = repository.getServerConfig()
-
-                assertEquals(config1.ngrokAuthtoken, config2.ngrokAuthtoken)
-            }
-    }
-
-    @Nested
-    @DisplayName("updateNgrokDomain")
-    inner class UpdateNgrokDomain {
-        @Test
-        fun `updates ngrok domain`() =
-            testScope.runTest {
-                repository.updateNgrokDomain("my-app.ngrok-free.app")
-                val config = repository.getServerConfig()
-
-                assertEquals("my-app.ngrok-free.app", config.ngrokDomain)
-            }
-
-        @Test
-        fun `reads persisted ngrok domain`() =
-            testScope.runTest {
-                repository.updateNgrokDomain("test-domain.ngrok.io")
-                val config1 = repository.getServerConfig()
-                val config2 = repository.getServerConfig()
-
-                assertEquals(config1.ngrokDomain, config2.ngrokDomain)
             }
     }
 

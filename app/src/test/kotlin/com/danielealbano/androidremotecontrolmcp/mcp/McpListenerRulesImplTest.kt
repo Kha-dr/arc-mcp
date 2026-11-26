@@ -115,7 +115,7 @@ class McpListenerRulesImplTest {
     }
 
     @Nested
-    @DisplayName("Cloudflare and ngrok listener")
+    @DisplayName("Cloudflare listener")
     inner class TunnelListener {
         @Test
         fun `no tunnel needs no listener and checks no port`() {
@@ -125,10 +125,8 @@ class McpListenerRulesImplTest {
 
         @Test
         fun `plain HTTP main on the tunnel port of 127_0_0_1 serves the tunnel itself`() {
-            for (provider in listOf(TunnelProviderType.CLOUDFLARE, TunnelProviderType.NGROK)) {
-                assertNull(rules.tunnelListenerPort(tunnel(BindingAddress.LOCALHOST, provider = provider)))
-                assertNull(rules.tunnelListenerPort(tunnel(BindingAddress.NETWORK, provider = provider)))
-            }
+            assertNull(rules.tunnelListenerPort(tunnel(BindingAddress.LOCALHOST)))
+            assertNull(rules.tunnelListenerPort(tunnel(BindingAddress.NETWORK)))
         }
 
         @Test

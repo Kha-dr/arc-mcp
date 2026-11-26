@@ -26,20 +26,16 @@ enum class ClientIpSource {
 
     /** `CF-Connecting-IP`: Cloudflare sets it, and refuses a request from a client that sends its own. */
     CLOUDFLARE,
-
-    /** The last `X-Forwarded-For` value: ngrok passes on what the client sent and adds the real address after it. */
-    NGROK,
     ;
 
     companion object {
-        /** The source for a plain HTTP listener, the only kind a Cloudflare or ngrok tunnel forwards to. */
+        /** The source for a plain HTTP listener, the only kind a Cloudflare tunnel forwards to. */
         fun of(config: ServerConfig): ClientIpSource =
             if (!config.tunnelEnabled) {
                 SOCKET_PEER
             } else {
                 when (config.tunnelProvider) {
                     TunnelProviderType.CLOUDFLARE -> CLOUDFLARE
-                    TunnelProviderType.NGROK -> NGROK
                 }
             }
     }
@@ -91,7 +87,6 @@ private fun forwardedAddress(
     when (source) {
         ClientIpSource.FREE_TUNNEL, ClientIpSource.SOCKET_PEER -> null
         ClientIpSource.CLOUDFLARE -> headers["CF-Connecting-IP"]
-        ClientIpSource.NGROK -> headers.getAll("X-Forwarded-For")?.lastOrNull()?.substringAfterLast(',')
     }?.trim()?.takeIf { isIpLiteral(it) }
 
 /** `NetUtil` stops reading an IPv6 address at a `%`, so any text could follow it, and accepts one in brackets. */

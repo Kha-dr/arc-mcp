@@ -57,7 +57,7 @@ interface SettingsRepository :
     suspend fun updateSpecificBindAddress(address: String)
 
     /**
-     * Updates the loopback port Cloudflare and ngrok forward to.
+     * Updates the loopback port Cloudflare forwards to.
      *
      * @param port The new port value. Must pass [validatePort] first.
      */
@@ -114,7 +114,7 @@ interface SettingsRepository :
      * previously-cleared-token user is not regressed into a token-required state.
      *
      * Also sets the tunnel local port once: the server port for an existing install
-     * (unless its HTTPS kept its Cloudflare/ngrok tunnel off), otherwise a random port of 61000-65535.
+     * (unless its HTTPS kept its Cloudflare tunnel off), otherwise a random port of 61000-65535.
      */
     suspend fun ensureAuthModelMigrated()
 
@@ -177,12 +177,6 @@ interface SettingsRepository :
 
     /** Updates the tunnel provider type. */
     suspend fun updateTunnelProvider(provider: TunnelProviderType)
-
-    /** Updates the ngrok authtoken. */
-    suspend fun updateNgrokAuthtoken(authtoken: String)
-
-    /** Updates the ngrok domain (optional, empty string means auto-assigned). */
-    suspend fun updateNgrokDomain(domain: String)
 
     /** Updates the Cloudflare tunnel mode (Free quick tunnel vs token-based named tunnel). */
     suspend fun updateCloudflareTunnelMode(mode: CloudflareTunnelMode)

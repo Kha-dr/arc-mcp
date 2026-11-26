@@ -74,7 +74,7 @@ class McpListenerRulesImpl internal constructor(
             null
         }
 
-    // Cloudflare and ngrok forward to http://localhost:<tunnel local port>
+    // Cloudflare forwards to http://localhost:<tunnel local port>
     private fun forwardsToLocalhost(config: ServerConfig): Boolean = config.tunnelEnabled
 
     // The main listener already holds 127.0.0.1:<tunnel local port>

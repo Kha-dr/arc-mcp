@@ -10,9 +10,6 @@ enum class TunnelProviderType(
 ) {
     /** Cloudflare Quick Tunnel — no account needed, random URL per session. */
     CLOUDFLARE("CLOUDFLARE"),
-
-    /** ngrok tunnel — requires authtoken, supports stable domains. */
-    NGROK("NGROK"),
     ;
 
     companion object {

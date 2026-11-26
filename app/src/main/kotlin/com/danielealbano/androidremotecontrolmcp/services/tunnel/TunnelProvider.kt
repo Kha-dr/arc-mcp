@@ -26,8 +26,7 @@ interface TunnelProvider {
      *
      * @param localPort The local port to forward traffic to.
      * @param config The current server configuration (providers extract their own
-     *               relevant fields, e.g. ngrok reads [ServerConfig.ngrokAuthtoken]
-     *               and [ServerConfig.ngrokDomain]).
+     *               relevant fields, e.g. Cloudflare reads [ServerConfig.cloudflareTunnelMode]).
      * @throws IllegalStateException if a provider rejects a second start while running.
      */
     suspend fun start(

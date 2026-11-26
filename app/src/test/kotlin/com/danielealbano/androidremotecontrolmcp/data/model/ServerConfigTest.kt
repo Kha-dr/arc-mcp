@@ -80,18 +80,6 @@ class ServerConfigTest {
         }
 
         @Test
-        fun `default ngrokAuthtoken is empty`() {
-            val config = ServerConfig()
-            assertEquals("", config.ngrokAuthtoken)
-        }
-
-        @Test
-        fun `default ngrokDomain is empty`() {
-            val config = ServerConfig()
-            assertEquals("", config.ngrokDomain)
-        }
-
-        @Test
         fun `default deviceSlug is empty`() {
             val config = ServerConfig()
             assertEquals("", config.deviceSlug)

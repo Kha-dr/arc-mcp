@@ -13,9 +13,8 @@ class TunnelProviderTypeTest {
     }
 
     @Test
-    fun `fromAdbValue resolves CLOUDFLARE and NGROK`() {
+    fun `fromAdbValue resolves CLOUDFLARE`() {
         assertEquals(TunnelProviderType.CLOUDFLARE, TunnelProviderType.fromAdbValue("CLOUDFLARE"))
-        assertEquals(TunnelProviderType.NGROK, TunnelProviderType.fromAdbValue("NGROK"))
     }
 
     @Test

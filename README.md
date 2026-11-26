@@ -5,7 +5,7 @@ An Android application that runs an on-device **MCP (Model Context Protocol)** s
 ## Highlights
 
 - **Android 11+ Support (API 30+)** — Runs on Android 11 and newer devices with API-level guards and an `ACTION_SET_TEXT` fallback on API 30–32.
-- **Flexible Connectivity** — Supports direct HTTP/HTTPS (LAN, Tailscale, NetBird, `cloudflared-android`), Cloudflare Quick Tunnels, and ngrok, with bearer token and OAuth 2.1 authentication.
+- **Flexible Connectivity** — Supports direct HTTP/HTTPS (LAN, Tailscale, NetBird, `cloudflared-android`) and Cloudflare Quick Tunnels, with bearer token and OAuth 2.1 authentication.
 - **Compact Diff Screen Introspection** — Formats the accessibility tree into a compact numbered list (`compact_diff`) and sends incremental line diffs on subsequent lookups in the same app (with `tsv` format available as an explicit fallback).
 - **On-Device Privacy Mode** — Masks detected PII in tool outputs locally via the `:privacy` module before data leaves the device.
 

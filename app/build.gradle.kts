@@ -395,12 +395,6 @@ dependencies {
     implementation(libs.bouncy.castle.pkix)
     implementation(libs.bouncy.castle.prov)
 
-    // ngrok tunnel (in-process, JNI-based) — built from source via vendor/ngrok-java submodule
-    // ngrok-java: API module (interfaces, builders, Session)
-    implementation(files("../vendor/ngrok-java/ngrok-java/target/ngrok-java-1.2.0-SNAPSHOT.jar"))
-    // ngrok-java-native: implementation classes (NativeSession, Runtime, etc.)
-    implementation(files("../vendor/ngrok-java/ngrok-java-native/target/ngrok-java-native-classes.jar"))
-
     // MCP SDK
     implementation(libs.mcp.kotlin.sdk.server)
     runtimeOnly(libs.slf4j.android)
@@ -461,13 +455,6 @@ dependencies {
     testImplementation(libs.okhttp.tls)
 }
 
-dependencies {
-    // ngrok-java host native library packaged as JAR for classpath-based loading.
-    // Runtime.load() uses Class.getResourceAsStream() to extract the .so/.dylib,
-    // so the native library must be inside a JAR on the classpath (not a loose directory).
-    testRuntimeOnly(files("../vendor/ngrok-java/ngrok-java-native/target/ngrok-java-native-host.jar"))
-}
-
 // Offline IP-geolocation database, generated at build time from the CURRENT month's DB-IP City Lite
 // (CC BY 4.0). The gzipped LDB1 asset is not committed (a generated artifact); it is produced into a
 // generated-assets directory and registered via androidComponents so AGP wires every consumer (asset
@@ -505,13 +492,6 @@ tasks.withType<Test> {
             file("src/main/kotlin/com/danielealbano/androidremotecontrolmcp/ui/screens/AboutScreen.kt"),
         ).withPropertyName("legalNoticeFiles")
         .withPathSensitivity(PathSensitivity.RELATIVE)
-    // NgrokTunnelIntegrationTest is skipped without NGROK_AUTHTOKEN. The environment is not a task input, so without
-    // this a run without the token would be reused (UP-TO-DATE / FROM-CACHE) once the token is set, and the test would
-    // never run. Only whether the token is set is tracked, never its value.
-    inputs.property(
-        "ngrokAuthtokenSet",
-        providers.environmentVariable("NGROK_AUTHTOKEN").map { it.isNotEmpty() }.orElse(false),
-    )
     maxHeapSize = "3g"
     // Distribute tests across all available CPU cores for faster execution.
     maxParallelForks = (Runtime.getRuntime().availableProcessors()).coerceAtLeast(1)

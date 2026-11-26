@@ -518,18 +518,6 @@ class AdbConfigHandlerTest {
             }
 
         @Test
-        @DisplayName("tunnel_provider NGROK is applied")
-        fun tunnelProviderNgrok() =
-            runTest {
-                val intent =
-                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        string(AdbConfigHandler.EXTRA_TUNNEL_PROVIDER, "NGROK")
-                    }
-                handler.handle(context, intent)
-                coVerify { settingsRepository.updateTunnelProvider(TunnelProviderType.NGROK) }
-            }
-
-        @Test
         @DisplayName("invalid tunnel_provider is rejected")
         fun invalidTunnelProvider() =
             runTest {
@@ -653,30 +641,6 @@ class AdbConfigHandlerTest {
                     }
                 handler.handle(context, intent)
                 coVerify(exactly = 0) { settingsRepository.updateCloudflareTunnelExtraArgs(any()) }
-            }
-
-        @Test
-        @DisplayName("ngrok_authtoken is applied")
-        fun ngrokAuthtoken() =
-            runTest {
-                val intent =
-                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        string(AdbConfigHandler.EXTRA_NGROK_AUTHTOKEN, "2abc_ngrok_token")
-                    }
-                handler.handle(context, intent)
-                coVerify { settingsRepository.updateNgrokAuthtoken("2abc_ngrok_token") }
-            }
-
-        @Test
-        @DisplayName("ngrok_domain is applied")
-        fun ngrokDomain() =
-            runTest {
-                val intent =
-                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        string(AdbConfigHandler.EXTRA_NGROK_DOMAIN, "my-app.ngrok-free.app")
-                    }
-                handler.handle(context, intent)
-                coVerify { settingsRepository.updateNgrokDomain("my-app.ngrok-free.app") }
             }
     }
 
@@ -818,8 +782,7 @@ class AdbConfigHandlerTest {
                         int(AdbConfigHandler.EXTRA_PORT, 3000)
                         boolean(AdbConfigHandler.EXTRA_AUTO_START_ON_BOOT, true)
                         boolean(AdbConfigHandler.EXTRA_TUNNEL_ENABLED, true)
-                        string(AdbConfigHandler.EXTRA_TUNNEL_PROVIDER, "NGROK")
-                        string(AdbConfigHandler.EXTRA_NGROK_AUTHTOKEN, "ngrok-token")
+                        string(AdbConfigHandler.EXTRA_TUNNEL_PROVIDER, "CLOUDFLARE")
                     }
                 handler.handle(context, intent)
 
@@ -828,8 +791,7 @@ class AdbConfigHandlerTest {
                 coVerify { settingsRepository.updatePort(3000) }
                 coVerify { settingsRepository.updateAutoStartOnBoot(true) }
                 coVerify { settingsRepository.updateTunnelEnabled(true) }
-                coVerify { settingsRepository.updateTunnelProvider(TunnelProviderType.NGROK) }
-                coVerify { settingsRepository.updateNgrokAuthtoken("ngrok-token") }
+                coVerify { settingsRepository.updateTunnelProvider(TunnelProviderType.CLOUDFLARE) }
             }
 
         @Test
@@ -849,8 +811,6 @@ class AdbConfigHandlerTest {
                 coVerify(exactly = 0) { settingsRepository.updateCertificateHostname(any()) }
                 coVerify(exactly = 0) { settingsRepository.updateTunnelEnabled(any()) }
                 coVerify(exactly = 0) { settingsRepository.updateTunnelProvider(any()) }
-                coVerify(exactly = 0) { settingsRepository.updateNgrokAuthtoken(any()) }
-                coVerify(exactly = 0) { settingsRepository.updateNgrokDomain(any()) }
                 coVerify(exactly = 0) { settingsRepository.updateFileSizeLimit(any()) }
                 coVerify(exactly = 0) { settingsRepository.updateAllowHttpDownloads(any()) }
                 coVerify(exactly = 0) { settingsRepository.updateAllowUnverifiedHttpsCerts(any()) }
@@ -929,30 +889,6 @@ class AdbConfigHandlerTest {
                 handler.handle(context, intent)
                 coVerify(exactly = 0) { settingsRepository.updateBindingAddress(any()) }
                 coVerify(exactly = 0) { settingsRepository.updateSpecificBindAddress(any()) }
-            }
-
-        @Test
-        @DisplayName("empty ngrok_authtoken is ignored")
-        fun emptyNgrokAuthtokenIgnored() =
-            runTest {
-                val intent =
-                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        string(AdbConfigHandler.EXTRA_NGROK_AUTHTOKEN, "")
-                    }
-                handler.handle(context, intent)
-                coVerify(exactly = 0) { settingsRepository.updateNgrokAuthtoken(any()) }
-            }
-
-        @Test
-        @DisplayName("absent ngrok_domain does not update setting")
-        fun absentNgrokDomain() =
-            runTest {
-                val intent =
-                    createIntent(AdbConfigReceiver.ACTION_CONFIGURE) {
-                        string(AdbConfigHandler.EXTRA_NGROK_AUTHTOKEN, "some-token")
-                    }
-                handler.handle(context, intent)
-                coVerify(exactly = 0) { settingsRepository.updateNgrokDomain(any()) }
             }
 
         @Test

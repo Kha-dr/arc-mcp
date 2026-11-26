@@ -30,7 +30,6 @@ class TunnelManager
     @Inject
     constructor(
         private val cloudflareTunnelProviderFactory: Provider<CloudflareTunnelProvider>,
-        private val ngrokTunnelProviderFactory: Provider<NgrokTunnelProvider>,
         private val serverLogRepository: ServerLogRepository,
     ) {
         private val _tunnelStatus = MutableStateFlow<TunnelStatus>(TunnelStatus.Disconnected)
@@ -51,7 +50,6 @@ class TunnelManager
                 val provider =
                     when (config.tunnelProvider) {
                         TunnelProviderType.CLOUDFLARE -> cloudflareTunnelProviderFactory.get()
-                        TunnelProviderType.NGROK -> ngrokTunnelProviderFactory.get()
                     }
 
                 statusRelayJob =

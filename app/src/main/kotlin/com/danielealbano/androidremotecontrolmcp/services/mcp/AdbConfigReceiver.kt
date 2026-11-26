@@ -36,7 +36,7 @@ import javax.inject.Inject
  * All configuration logic is delegated to [AdbConfigHandler] for testability.
  *
  * `binding_address` takes `127.0.0.1` (Localhost), `0.0.0.0` (All networks) or any other IP address literal of the
- * device (Specific IP). `tunnel_local_port` is the loopback port Cloudflare and ngrok forward to.
+ * device (Specific IP). `tunnel_local_port` is the loopback port Cloudflare forwards to.
  *
  * **Usage** (from adb):
  * ```
@@ -54,8 +54,6 @@ import javax.inject.Inject
  *   --es certificate_hostname "android-mcp.local" \
  *   --ez tunnel_enabled true \
  *   --es tunnel_provider "CLOUDFLARE" \
- *   --es ngrok_authtoken "your-ngrok-token" \
- *   --es ngrok_domain "your-domain.ngrok-free.app" \
  *   --ei tunnel_local_port 61200 \
  *   --ei file_size_limit_mb 50 \
  *   --ez allow_http_downloads false \

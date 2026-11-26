@@ -162,7 +162,7 @@ class RequestBaseUrlTest {
     @Test
     @DisplayName("HTTPS tunnel with portless Host header does not append the local http default port")
     fun httpsTunnelPortlessHostNoBogusPort() {
-        // cloudflared/ngrok terminate TLS and forward plaintext http; the Host header carries no port,
+        // cloudflared terminates TLS and forwards plaintext http; the Host header carries no port,
         // so reconstructing host():port() would synthesize the http default (80) and yield https://host:80.
         val tunnelHost = "stats-taxes-killing-exterior.trycloudflare.com"
         val call =

@@ -294,7 +294,7 @@ class McpServerService : Service() {
                 ),
             )
 
-            // Start tunnel if remote access is enabled. Cloudflare/ngrok forward to http://localhost:<tunnel local
+            // Start tunnel if remote access is enabled. Cloudflare forwards to http://localhost:<tunnel local
             // port>, served by the main listener or by the server's own plain HTTP loopback listener.
             try {
                 tunnelManager.start(config)
@@ -403,7 +403,7 @@ class McpServerService : Service() {
         // Stop tunnel first (with ANR-safe timeout).
         // Worst-case blocking time: START_JOIN_TIMEOUT_MS (5s) + the stop flag write (2s) + TUNNEL_STOP_TIMEOUT_MS
         // (3s) + McpServer.stop: SDK close (SHUTDOWN_TIMEOUT_MS, 5s) + SHUTDOWN_GRACE_PERIOD_MS (1s) +
-        // SHUTDOWN_TIMEOUT_MS (5s) + the Cloudflare/ngrok loopback listener or the free E2E tunnel's listener stop
+        // SHUTDOWN_TIMEOUT_MS (5s) + the Cloudflare loopback listener or the free E2E tunnel's listener stop
         // (0.6s, never both) = ~22s total. This is well within the Android
         // service onDestroy ANR threshold (~200s), so blocking the main thread here is acceptable.
         stopTunnel()

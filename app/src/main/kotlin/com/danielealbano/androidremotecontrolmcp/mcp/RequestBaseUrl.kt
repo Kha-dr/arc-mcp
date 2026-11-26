@@ -16,7 +16,7 @@ import kotlin.coroutines.coroutineContext
  * Derivation of the public base URL the client actually connected on, used by every absolute URL the
  * server hands out (OAuth metadata, share-content links). The host is taken from `X-Forwarded-Host` /
  * `Host` / the HTTP/2 `:authority` and the scheme from `X-Forwarded-Proto` / the listener scheme, so the
- * URL is reachable across all topologies (cloudflared, ngrok, Tailscale Funnel, router/DDNS, the free E2E
+ * URL is reachable across all topologies (cloudflared, Tailscale Funnel, router/DDNS, the free E2E
  * tunnel).
  *
  * **Security rationale (forwarded-header trust) — by design:** the derivation trusts the client-settable
@@ -53,7 +53,7 @@ fun deriveBaseUrl(call: ApplicationCall): String {
     // Use the raw Host header authority verbatim: it carries a port ONLY when the client actually
     // sent one. Reconstructing via host():port() would synthesize the local connection's scheme-default
     // port (e.g. http→80) when Host has none, producing a bogus `https://host:80` behind an HTTPS tunnel
-    // (cloudflared/ngrok terminate TLS and forward plaintext, so the local scheme is http).
+    // (cloudflared terminates TLS and forwards plaintext, so the local scheme is http).
     val rawHost = firstValue(call.request.headers["Host"])
     val hostPort =
         forwardedHost

@@ -40,7 +40,7 @@
     <string name="settings_security_title">Security</string>
     <string name="settings_security_subtitle">HTTPS, certificate</string>
     <string name="settings_tunnel_title">Tunnel</string>
-    <string name="settings_tunnel_subtitle">Cloudflare, ngrok</string>
+    <string name="settings_tunnel_subtitle">Cloudflare</string>
     <string name="settings_mcp_tools_title">MCP Tools</string>
     <string name="settings_mcp_tools_subtitle">Enable or disable tools</string>
     <string name="settings_mcp_tools_placeholder">Tool permissions — available in next update</string>
@@ -279,19 +279,11 @@
     <string name="remote_access_provider_label">Tunnel Provider</string>
     <string name="remote_access_provider_cloudflare">Cloudflare</string>
     <string name="remote_access_provider_cloudflare_desc">No account required</string>
-    <string name="remote_access_provider_ngrok">ngrok</string>
-    <string name="remote_access_provider_ngrok_desc">Account required</string>
-    <string name="remote_access_ngrok_authtoken_label">ngrok Authtoken</string>
-    <string name="remote_access_ngrok_authtoken_show">Show authtoken</string>
-    <string name="remote_access_ngrok_authtoken_hide">Hide authtoken</string>
-    <string name="remote_access_ngrok_domain_label">Domain (optional)</string>
-    <string name="remote_access_ngrok_domain_hint">Leave empty for auto-assigned</string>
     <string name="remote_access_status_disconnected">Disconnected</string>
     <string name="remote_access_status_connecting">Connecting…</string>
     <string name="remote_access_status_connected">Connected</string>
     <string name="remote_access_status_error">Error: %1$s</string>
     <string name="remote_access_public_url_label">Public URL</string>
-    <string name="remote_access_ngrok_unsupported">ngrok is not available on this device (requires arm64-v8a or x86_64)</string>
     <string name="remote_access_cloudflare_mode_label">Cloudflare Mode</string>
     <string name="remote_access_cloudflare_mode_free">Free</string>
     <string name="remote_access_cloudflare_mode_free_desc">Random temporary URL, no account</string>
@@ -304,7 +296,7 @@
     <string name="remote_access_cloudflare_service_url_help">In your Cloudflare dashboard, set this tunnel\'s Public Hostname → Service to:</string>
     <string name="remote_access_cloudflare_service_url_copy">Copy service URL</string>
     <string name="remote_access_tunnel_local_port_label">Tunnel local port</string>
-    <string name="remote_access_tunnel_local_port_hint">Cloudflare and ngrok forward to %1$s</string>
+    <string name="remote_access_tunnel_local_port_hint">Cloudflare forwards to %1$s</string>
     <string name="remote_access_no_route_configured">No route configured</string>
     <string name="remote_access_route_misconfigured">Route does not point to this server</string>
 

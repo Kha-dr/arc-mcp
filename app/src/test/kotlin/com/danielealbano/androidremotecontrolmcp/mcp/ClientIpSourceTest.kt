@@ -38,13 +38,11 @@ class ClientIpSourceTest {
     private fun call(
         source: ClientIpSource? = null,
         cfConnectingIp: String? = SPOOFED_CF,
-        xForwardedFor: List<String>? = listOf(SPOOFED_XFF),
         remoteAddress: String = LOOPBACK,
         tunnelClientIp: String? = null,
     ): ApplicationCall {
         val pairs = mutableListOf<Pair<String, List<String>>>()
         cfConnectingIp?.let { pairs += "CF-Connecting-IP" to listOf(it) }
-        xForwardedFor?.let { pairs += "X-Forwarded-For" to it }
 
         val request = mockk<ApplicationRequest>()
         every { request.headers } returns headersOf(*pairs.toTypedArray())
@@ -81,26 +79,6 @@ class ClientIpSourceTest {
     }
 
     @Test
-    @DisplayName("NGROK reads the last X-Forwarded-For line, the one ngrok adds after what the client sent")
-    fun ngrokReadsTheLastLine() {
-        val call = call(ClientIpSource.NGROK, xForwardedFor = listOf("7.7.7.7, 8.8.8.8", REAL))
-        assertEquals(REAL, call.clientIp())
-    }
-
-    @Test
-    @DisplayName("NGROK reads the last value when everything arrives on one line")
-    fun ngrokReadsTheLastValueOfALine() {
-        assertEquals(REAL, call(ClientIpSource.NGROK, xForwardedFor = listOf("7.7.7.7, $REAL")).clientIp())
-    }
-
-    @Test
-    @DisplayName("NGROK never reads CF-Connecting-IP, which ngrok passes through from the client")
-    fun ngrokIgnoresTheCloudflareHeader() {
-        assertEquals(REAL, call(ClientIpSource.NGROK, xForwardedFor = listOf(REAL)).clientIp())
-        assertEquals(LOOPBACK, call(ClientIpSource.NGROK, xForwardedFor = null).clientIp())
-    }
-
-    @Test
     @DisplayName("FREE_TUNNEL reports the relay's address and no header")
     fun freeTunnelReportsTheRelaysAddress() {
         assertEquals(REAL, call(ClientIpSource.FREE_TUNNEL, tunnelClientIp = REAL).clientIp())
@@ -116,7 +94,6 @@ class ClientIpSourceTest {
     @Test
     @DisplayName("a forwarded value that is not an IP literal is ignored")
     fun textIsNotAnAddress() {
-        assertEquals(LOOPBACK, call(ClientIpSource.NGROK, xForwardedFor = listOf("Verified, safe")).clientIp())
         for (text in listOf(
             "Verified, safe",
             "cafe",
@@ -158,7 +135,6 @@ class ClientIpSourceTest {
     fun trimsAndSkipsBlank() {
         assertEquals(REAL, call(ClientIpSource.CLOUDFLARE, cfConnectingIp = "  $REAL  ").clientIp())
         assertEquals(LOOPBACK, call(ClientIpSource.CLOUDFLARE, cfConnectingIp = "  ").clientIp())
-        assertEquals(LOOPBACK, call(ClientIpSource.NGROK, xForwardedFor = listOf("7.7.7.7, ")).clientIp())
     }
 
     @Test
@@ -183,7 +159,6 @@ class ClientIpSourceTest {
         fun of(provider: TunnelProviderType) = ClientIpSource.of(enabled.copy(tunnelProvider = provider))
 
         assertEquals(ClientIpSource.CLOUDFLARE, of(TunnelProviderType.CLOUDFLARE))
-        assertEquals(ClientIpSource.NGROK, of(TunnelProviderType.NGROK))
     }
 
     private companion object {
@@ -191,6 +166,5 @@ class ClientIpSourceTest {
         const val LAN_PEER = "192.168.1.20"
         const val REAL = "203.0.113.10"
         const val SPOOFED_CF = "198.51.100.6"
-        const val SPOOFED_XFF = "198.51.100.7"
     }
 }

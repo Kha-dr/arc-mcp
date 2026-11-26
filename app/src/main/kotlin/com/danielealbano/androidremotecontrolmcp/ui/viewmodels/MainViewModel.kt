@@ -116,12 +116,6 @@ class MainViewModel
         private val _tunnelStatus = MutableStateFlow<TunnelStatus>(TunnelStatus.Disconnected)
         val tunnelStatus: StateFlow<TunnelStatus> = _tunnelStatus.asStateFlow()
 
-        private val _ngrokAuthtokenInput = MutableStateFlow("")
-        val ngrokAuthtokenInput: StateFlow<String> = _ngrokAuthtokenInput.asStateFlow()
-
-        private val _ngrokDomainInput = MutableStateFlow("")
-        val ngrokDomainInput: StateFlow<String> = _ngrokDomainInput.asStateFlow()
-
         private val _cloudflareTokenInput = MutableStateFlow("")
         val cloudflareTokenInput: StateFlow<String> = _cloudflareTokenInput.asStateFlow()
 
@@ -171,8 +165,6 @@ class MainViewModel
                     _tunnelLocalPortError.value = null
                     _hostnameInput.value = config.certificateHostname
                     _hostnameError.value = null
-                    _ngrokAuthtokenInput.value = config.ngrokAuthtoken
-                    _ngrokDomainInput.value = config.ngrokDomain
                     _cloudflareTokenInput.value = config.cloudflareTunnelToken
                     _cloudflareExtraArgsInput.value = config.cloudflareTunnelExtraArgs
                     _fileSizeLimitInput.value = config.fileSizeLimitMb.toString()
@@ -372,20 +364,6 @@ class MainViewModel
         fun updateTunnelProvider(provider: TunnelProviderType) {
             viewModelScope.launch(ioDispatcher) {
                 settingsRepository.updateTunnelProvider(provider)
-            }
-        }
-
-        fun updateNgrokAuthtoken(authtoken: String) {
-            _ngrokAuthtokenInput.value = authtoken
-            viewModelScope.launch(ioDispatcher) {
-                settingsRepository.updateNgrokAuthtoken(authtoken)
-            }
-        }
-
-        fun updateNgrokDomain(domain: String) {
-            _ngrokDomainInput.value = domain
-            viewModelScope.launch(ioDispatcher) {
-                settingsRepository.updateNgrokDomain(domain)
             }
         }
 

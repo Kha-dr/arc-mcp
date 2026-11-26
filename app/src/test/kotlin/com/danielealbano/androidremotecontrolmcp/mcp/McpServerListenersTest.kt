@@ -28,7 +28,7 @@ import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.security.KeyStore
 
-/** The main listener and the plain HTTP loopback listener a Cloudflare or ngrok tunnel forwards to. */
+/** The main listener and the plain HTTP loopback listener a Cloudflare tunnel forwards to. */
 @DisplayName("McpServer listeners")
 class McpServerListenersTest {
     private val held =
@@ -253,15 +253,6 @@ class McpServerListenersTest {
     }
 
     @Test
-    fun `behind ngrok the logged address is the last X-Forwarded-For value`() {
-        start(localhostTunnelPort = null, tunnel = TunnelProviderType.NGROK)
-
-        failAuthenticationWithSpoofedHeaders("http://$LOOPBACK:$mainPort/mcp", client)
-
-        assertEquals("Authentication failed from $NGROK_ADDED", lastAuthFailure())
-    }
-
-    @Test
     fun `with no tunnel the logged address is the socket peer`() {
         start(localhostTunnelPort = null)
 
@@ -309,7 +300,7 @@ class McpServerListenersTest {
         assertTrue(logged in addresses, "$logged is not one of $addresses")
     }
 
-    /** What ngrok delivers: what the client sent, then the real address on a line of its own. */
+    /** Spoofs both `CF-Connecting-IP` and `X-Forwarded-For` headers on an unauthenticated request. */
     private fun failAuthenticationWithSpoofedHeaders(
         url: String,
         httpClient: OkHttpClient,
@@ -321,7 +312,6 @@ class McpServerListenersTest {
                 .url(url)
                 .header("CF-Connecting-IP", SPOOFED_CF)
                 .addHeader("X-Forwarded-For", SPOOFED_XFF)
-                .addHeader("X-Forwarded-For", NGROK_ADDED)
                 .build()
         httpClient.newCall(request).execute().use {
             assertEquals(HTTP_UNAUTHORIZED, it.code)
@@ -395,7 +385,6 @@ class McpServerListenersTest {
         const val LAN_ADDRESS = "192.168.1.5"
         const val SPOOFED_CF = "198.51.100.6"
         const val SPOOFED_XFF = "198.51.100.7"
-        const val NGROK_ADDED = "203.0.113.10"
         const val BACKLOG = 50
         const val STOP_TIMEOUT_MS = 1_000L
         const val TOKEN = "listener-test-token"

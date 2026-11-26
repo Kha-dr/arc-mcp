@@ -129,21 +129,6 @@ class TunnelStatusTest {
                 )
             assertNotEquals(a, b)
         }
-
-        @Test
-        fun `Connected with different provider are not equal`() {
-            val a =
-                TunnelStatus.Connected(
-                    endpoints = listOf(TunnelEndpoint("https://test.example.com", valid = true)),
-                    providerType = TunnelProviderType.CLOUDFLARE,
-                )
-            val b =
-                TunnelStatus.Connected(
-                    endpoints = listOf(TunnelEndpoint("https://test.example.com", valid = true)),
-                    providerType = TunnelProviderType.NGROK,
-                )
-            assertNotEquals(a, b)
-        }
     }
 
     @Nested

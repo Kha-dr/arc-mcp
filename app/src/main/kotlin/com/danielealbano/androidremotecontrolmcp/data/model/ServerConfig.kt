@@ -11,7 +11,7 @@ package com.danielealbano.androidremotecontrolmcp.data.model
  * @property bindingAddress The network binding address.
  * @property specificBindAddress The IP address literal the server binds to when [bindingAddress] is
  *   [BindingAddress.SPECIFIC], saved as typed (validated before the server starts).
- * @property tunnelLocalPort The loopback port Cloudflare and ngrok forward to (`http://localhost:<port>`): the main
+ * @property tunnelLocalPort The loopback port Cloudflare forwards to (`http://localhost:<port>`): the main
  *   listener's when it already serves plain HTTP there, otherwise a plain HTTP listener of its own on 127.0.0.1.
  * @property bearerToken The bearer token for MCP request authentication.
  * @property autoStartOnBoot Whether to start the MCP server on device boot.
@@ -20,9 +20,7 @@ package com.danielealbano.androidremotecontrolmcp.data.model
  * @property certificateSource The source of the HTTPS certificate.
  * @property certificateHostname The hostname for auto-generated certificates.
  * @property tunnelEnabled Whether remote access via tunnel is enabled.
- * @property tunnelProvider The tunnel provider type (Cloudflare or ngrok).
- * @property ngrokAuthtoken The ngrok authtoken (required when using ngrok).
- * @property ngrokDomain The ngrok domain (optional, empty means auto-assigned).
+ * @property tunnelProvider The tunnel provider type (Cloudflare).
  * @property cloudflareTunnelMode The Cloudflare tunnel mode (Free quick tunnel vs token-based named tunnel).
  * @property cloudflareTunnelToken The Cloudflare tunnel token (required when using token mode).
  * @property fileSizeLimitMb File size limit for file operations (in MB).
@@ -56,8 +54,6 @@ data class ServerConfig(
     val certificateHostname: String = DEFAULT_CERTIFICATE_HOSTNAME,
     val tunnelEnabled: Boolean = false,
     val tunnelProvider: TunnelProviderType = TunnelProviderType.CLOUDFLARE,
-    val ngrokAuthtoken: String = "",
-    val ngrokDomain: String = "",
     val cloudflareTunnelMode: CloudflareTunnelMode = CloudflareTunnelMode.FREE,
     val cloudflareTunnelToken: String = "",
     val cloudflareTunnelExtraArgs: String = "",
@@ -90,8 +86,8 @@ data class ServerConfig(
         const val MAX_PORT = 65535
 
         /**
-         * Lowest port of the random tunnel local port of a fresh install, or of one whose HTTPS kept its Cloudflare or
-         * ngrok tunnel off: the dynamic port range above the Linux ephemeral ports (32768-60999), which an outgoing
+         * Lowest port of the random tunnel local port of a fresh install, or of one whose HTTPS kept its Cloudflare
+         * tunnel off: the dynamic port range above the Linux ephemeral ports (32768-60999), which an outgoing
          * connection could be holding.
          */
         const val TUNNEL_LOCAL_PORT_RANDOM_MIN = 61000

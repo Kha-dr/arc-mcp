@@ -62,7 +62,7 @@ class HttpsMaterial(
  * @param serverLog Disk-backed server log sink (auth-failure and, via collaborators, OAuth events).
  * @param inFlightToolCalls The running tool calls `notifications/cancelled` cancels; MUST be the instance the tools
  *   are registered with.
- * @param localhostTunnelPort The port of the plain HTTP listener on 127.0.0.1 a Cloudflare or ngrok tunnel forwards
+ * @param localhostTunnelPort The port of the plain HTTP listener on 127.0.0.1 a Cloudflare tunnel forwards
  *   to, serving the same application as the main listener; null when none is needed
  *   (see [McpListenerRules.tunnelListenerPort]).
  */
@@ -79,7 +79,7 @@ class McpServer(
     @Volatile
     private var server: EmbeddedServer<NettyApplicationEngine, NettyApplicationEngine.Configuration>? = null
 
-    /** The plain HTTP loopback listener a Cloudflare or ngrok tunnel forwards to, when one is needed. */
+    /** The plain HTTP loopback listener a Cloudflare tunnel forwards to, when one is needed. */
     @Volatile
     private var localhostListener: EmbeddedServer<NettyApplicationEngine, NettyApplicationEngine.Configuration>? = null
 
@@ -219,7 +219,7 @@ class McpServer(
                     port = config.port
                 }
             },
-            // A tunnel never forwards to this listener: Cloudflare and ngrok get their own plain HTTP one.
+            // A tunnel never forwards to this listener: Cloudflare gets its own plain HTTP one.
             module = { configureApplication(ClientIpSource.SOCKET_PEER) },
         )
     }

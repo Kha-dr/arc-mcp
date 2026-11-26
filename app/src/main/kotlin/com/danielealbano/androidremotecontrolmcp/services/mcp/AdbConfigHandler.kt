@@ -76,8 +76,6 @@ class AdbConfigHandler(
         applyCloudflareTunnelMode(intent)
         applyCloudflareTunnelToken(intent)
         applyCloudflareTunnelExtraArgs(intent)
-        applyNgrokAuthtoken(intent)
-        applyNgrokDomain(intent)
         applyTunnelLocalPort(intent)
         applyFileSizeLimit(intent)
         applyAllowHttpDownloads(intent)
@@ -306,23 +304,6 @@ class AdbConfigHandler(
         Log.i(TAG, "Cloudflare tunnel extra arguments updated (length=${value.length})")
     }
 
-    private suspend fun applyNgrokAuthtoken(intent: Intent) {
-        val value = intent.getStringExtra(EXTRA_NGROK_AUTHTOKEN) ?: return
-        if (value.isEmpty()) {
-            Log.w(TAG, "Ignoring empty ngrok_authtoken")
-            return
-        }
-        settingsRepository.updateNgrokAuthtoken(value)
-        Log.i(TAG, "ngrok authtoken updated (length=${value.length})")
-    }
-
-    private suspend fun applyNgrokDomain(intent: Intent) {
-        if (!intent.hasExtra(EXTRA_NGROK_DOMAIN)) return
-        val value = intent.getStringExtra(EXTRA_NGROK_DOMAIN) ?: ""
-        settingsRepository.updateNgrokDomain(value)
-        Log.i(TAG, "ngrok domain updated to '$value'")
-    }
-
     private suspend fun applyFileSizeLimit(intent: Intent) {
         if (!intent.hasExtra(EXTRA_FILE_SIZE_LIMIT_MB)) return
         val value = intent.getIntExtra(EXTRA_FILE_SIZE_LIMIT_MB, -1)
@@ -452,8 +433,6 @@ class AdbConfigHandler(
         internal const val EXTRA_CLOUDFLARE_TUNNEL_MODE = "cloudflare_tunnel_mode"
         internal const val EXTRA_CLOUDFLARE_TUNNEL_TOKEN = "cloudflare_tunnel_token"
         internal const val EXTRA_CLOUDFLARE_TUNNEL_EXTRA_ARGS = "cloudflare_tunnel_extra_args"
-        internal const val EXTRA_NGROK_AUTHTOKEN = "ngrok_authtoken"
-        internal const val EXTRA_NGROK_DOMAIN = "ngrok_domain"
         internal const val EXTRA_TUNNEL_LOCAL_PORT = "tunnel_local_port"
         internal const val EXTRA_FILE_SIZE_LIMIT_MB = "file_size_limit_mb"
         internal const val EXTRA_ALLOW_HTTP_DOWNLOADS = "allow_http_downloads"

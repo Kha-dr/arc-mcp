@@ -58,8 +58,6 @@ private val CERTIFICATE_SOURCE_KEY = stringPreferencesKey("certificate_source")
 private val CERTIFICATE_HOSTNAME_KEY = stringPreferencesKey("certificate_hostname")
 private val TUNNEL_ENABLED_KEY = booleanPreferencesKey("tunnel_enabled")
 private val TUNNEL_PROVIDER_KEY = stringPreferencesKey("tunnel_provider")
-private val NGROK_AUTHTOKEN_KEY = stringPreferencesKey("ngrok_authtoken")
-private val NGROK_DOMAIN_KEY = stringPreferencesKey("ngrok_domain")
 private val CLOUDFLARE_TUNNEL_MODE_KEY = stringPreferencesKey("cloudflare_tunnel_mode")
 private val CLOUDFLARE_TUNNEL_TOKEN_KEY = stringPreferencesKey("cloudflare_tunnel_token")
 private val CLOUDFLARE_TUNNEL_EXTRA_ARGS_KEY = stringPreferencesKey("cloudflare_tunnel_extra_args")
@@ -129,8 +127,6 @@ private fun mapPreferencesToServerConfig(prefs: Preferences): ServerConfig {
         tunnelProvider =
             TunnelProviderType.entries.firstOrNull { it.name == tunnelProviderName }
                 ?: TunnelProviderType.CLOUDFLARE,
-        ngrokAuthtoken = prefs[NGROK_AUTHTOKEN_KEY] ?: "",
-        ngrokDomain = prefs[NGROK_DOMAIN_KEY] ?: "",
         cloudflareTunnelMode =
             CloudflareTunnelMode.entries.firstOrNull { it.name == cloudflareTunnelModeName }
                 ?: CloudflareTunnelMode.FREE,
@@ -163,22 +159,19 @@ private fun generateTokenString(): String = UUID.randomUUID().toString()
 private fun tunnelSettingKeys(): List<Preferences.Key<*>> =
     listOf(
         TUNNEL_ENABLED_KEY,
-        NGROK_AUTHTOKEN_KEY,
-        NGROK_DOMAIN_KEY,
         CLOUDFLARE_TUNNEL_MODE_KEY,
         CLOUDFLARE_TUNNEL_TOKEN_KEY,
         CLOUDFLARE_TUNNEL_EXTRA_ARGS_KEY,
     )
 
 /**
- * Whether [prefs] were saved with HTTPS on and a Cloudflare/ngrok tunnel enabled on Localhost or Network: the tunnel
+ * Whether [prefs] were saved with HTTPS on and a Cloudflare tunnel enabled on Localhost or Network: the tunnel
  * never ran, as it could not while the server served HTTPS.
  */
 private fun httpsKeptTunnelOff(prefs: Preferences): Boolean =
     prefs[HTTPS_ENABLED_KEY] == true &&
         prefs[TUNNEL_ENABLED_KEY] == true &&
-        (prefs[TUNNEL_PROVIDER_KEY] ?: TunnelProviderType.CLOUDFLARE.name) in
-        setOf(TunnelProviderType.CLOUDFLARE.name, TunnelProviderType.NGROK.name) &&
+        (prefs[TUNNEL_PROVIDER_KEY] ?: TunnelProviderType.CLOUDFLARE.name) == TunnelProviderType.CLOUDFLARE.name &&
         prefs[BINDING_ADDRESS_KEY] != BindingAddress.SPECIFIC.name
 
 /**
@@ -193,7 +186,7 @@ private fun isExistingInstall(prefs: Preferences): Boolean =
         tunnelSettingKeys().any { prefs.contains(it) }
 
 /**
- * One-time tunnel local port. An existing install keeps forwarding its Cloudflare/ngrok tunnel to the server port,
+ * One-time tunnel local port. An existing install keeps forwarding its Cloudflare tunnel to the server port,
  * as it did so far (a Cloudflare named tunnel's dashboard points at it); a fresh install gets a random port, so that
  * a tunnel listener of its own never takes the server port. So does an existing install whose HTTPS kept its
  * tunnel off ([httpsKeptTunnelOff]): on the server port that tunnel would now keep the server from starting.
@@ -524,12 +517,6 @@ class SettingsRepositoryImpl
             ) { o, n ->
                 "Tunnel provider changed $o → $n"
             }
-
-        override suspend fun updateNgrokAuthtoken(authtoken: String) =
-            logScalarChange(NGROK_AUTHTOKEN_KEY, "ngrok_authtoken", authtoken, "") { _, _ -> "ngrok authtoken changed" }
-
-        override suspend fun updateNgrokDomain(domain: String) =
-            logScalarChange(NGROK_DOMAIN_KEY, "ngrok_domain", domain, "") { o, n -> "ngrok domain changed $o → $n" }
 
         override suspend fun updateCloudflareTunnelMode(mode: CloudflareTunnelMode) =
             logScalarChange(
