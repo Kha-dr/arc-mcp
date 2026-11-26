@@ -35,6 +35,7 @@ import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
@@ -97,16 +98,6 @@ class GetScreenStateHandler
             }
         }
 
-        private fun parseFormat(arguments: JsonObject?): String {
-            val format = McpToolUtils.optionalString(arguments, PARAM_FORMAT, FORMAT_COMPACT_DIFF)
-            if (format != FORMAT_COMPACT_DIFF && format != FORMAT_TSV) {
-                throw McpToolException.InvalidParams(
-                    "Parameter '$PARAM_FORMAT' must be '$FORMAT_COMPACT_DIFF' or '$FORMAT_TSV', got: '$format'",
-                )
-            }
-            return format
-        }
-
         private fun parseIncludeScreenshot(arguments: JsonObject?): Boolean =
             if (includeScreenshotEnabled) {
                 arguments?.get("include_screenshot")?.jsonPrimitive?.booleanOrNull ?: false
@@ -117,12 +108,6 @@ class GetScreenStateHandler
         /** `annotate` only exists while `include_screenshot` does; it defaults to the annotated screenshot. */
         private fun parseAnnotate(arguments: JsonObject?): Boolean =
             !includeScreenshotEnabled || McpToolUtils.optionalBoolean(arguments, PARAM_ANNOTATE, true)
-
-        private fun parseFormatOptions(arguments: JsonObject?): ScreenStateFormatOptions =
-            ScreenStateFormatOptions(
-                includeOffscreen = McpToolUtils.optionalBoolean(arguments, PARAM_INCLUDE_OFFSCREEN, true),
-                includeHierarchy = McpToolUtils.optionalBoolean(arguments, PARAM_INCLUDE_HIERARCHY, true),
-            )
 
         private suspend fun handleFreshRequest(
             includeScreenshot: Boolean,
@@ -151,8 +136,8 @@ class GetScreenStateHandler
                     Log.d(
                         TAG,
                         "get_screen_state: format=$format includeScreenshot=$includeScreenshot annotate=$annotate " +
-                            "includeOffscreen=${options.includeOffscreen} includeHierarchy=${options.includeHierarchy} " +
-                            "pages=$totalPages",
+                            "includeOffscreen=${options.includeOffscreen} " +
+                            "includeHierarchy=${options.includeHierarchy} pages=$totalPages",
                     )
                     buildFreshPageText(result, screenInfo, totalKept, totalPages, options)
                 } else {
@@ -460,6 +445,28 @@ fun registerScreenIntrospectionTools(
     }
 }
 
+private fun parseFormat(arguments: JsonObject?): String {
+    val format =
+        McpToolUtils.optionalString(
+            arguments,
+            GetScreenStateHandler.PARAM_FORMAT,
+            GetScreenStateHandler.FORMAT_COMPACT_DIFF,
+        )
+    if (format != GetScreenStateHandler.FORMAT_COMPACT_DIFF && format != GetScreenStateHandler.FORMAT_TSV) {
+        throw McpToolException.InvalidParams(
+            "Parameter '${GetScreenStateHandler.PARAM_FORMAT}' must be " +
+                "'${GetScreenStateHandler.FORMAT_COMPACT_DIFF}' or '${GetScreenStateHandler.FORMAT_TSV}', got: '$format'",
+        )
+    }
+    return format
+}
+
+private fun parseFormatOptions(arguments: JsonObject?): ScreenStateFormatOptions =
+    ScreenStateFormatOptions(
+        includeOffscreen = McpToolUtils.optionalBoolean(arguments, GetScreenStateHandler.PARAM_INCLUDE_OFFSCREEN, true),
+        includeHierarchy = McpToolUtils.optionalBoolean(arguments, GetScreenStateHandler.PARAM_INCLUDE_HIERARCHY, true),
+    )
+
 /**
  * The `get_screen_state` input properties. `include_screenshot` and `annotate` are listed only while the
  * `include_screenshot` parameter is enabled in the tool permissions.
@@ -467,24 +474,7 @@ fun registerScreenIntrospectionTools(
 private fun getScreenStateProperties(includeScreenshotParamEnabled: Boolean): JsonObject =
     buildJsonObject {
         if (includeScreenshotParamEnabled) {
-            putJsonObject("include_screenshot") {
-                put("type", "boolean")
-                put(
-                    "description",
-                    "Include a low-resolution screenshot. " +
-                        "Only request when the UI node list is not sufficient.",
-                )
-                put("default", false)
-            }
-            putJsonObject(GetScreenStateHandler.PARAM_ANNOTATE) {
-                put("type", "boolean")
-                put(
-                    "description",
-                    "With include_screenshot=true: draw the node bounding boxes and ids on the screenshot. " +
-                        "Set false for the plain screenshot.",
-                )
-                put("default", true)
-            }
+            putScreenshotProperties()
         }
         putJsonObject("cursor") {
             put("type", "string")
@@ -516,24 +506,49 @@ private fun getScreenStateProperties(includeScreenshotParamEnabled: Boolean): Js
             )
             put("default", true)
         }
-        putJsonObject(GetScreenStateHandler.PARAM_FORMAT) {
-            put("type", "string")
-            put(
-                "description",
-                "Output format: 'compact_diff' (default, concise numbered list with incremental diffing) " +
-                    "or 'tsv' (full TSV table with hierarchy and pagination).",
-            )
-            put("default", GetScreenStateHandler.FORMAT_COMPACT_DIFF)
-        }
-        putJsonObject(GetScreenStateHandler.PARAM_FULL) {
-            put("type", "boolean")
-            put(
-                "description",
-                "With format='compact_diff': force the full numbered list instead of an incremental diff.",
-            )
-            put("default", false)
-        }
+        putCompactDiffProperties()
     }
+
+private fun JsonObjectBuilder.putScreenshotProperties() {
+    putJsonObject("include_screenshot") {
+        put("type", "boolean")
+        put(
+            "description",
+            "Include a low-resolution screenshot. " +
+                "Only request when the UI node list is not sufficient.",
+        )
+        put("default", false)
+    }
+    putJsonObject(GetScreenStateHandler.PARAM_ANNOTATE) {
+        put("type", "boolean")
+        put(
+            "description",
+            "With include_screenshot=true: draw the node bounding boxes and ids on the screenshot. " +
+                "Set false for the plain screenshot.",
+        )
+        put("default", true)
+    }
+}
+
+private fun JsonObjectBuilder.putCompactDiffProperties() {
+    putJsonObject(GetScreenStateHandler.PARAM_FORMAT) {
+        put("type", "string")
+        put(
+            "description",
+            "Output format: 'compact_diff' (default, concise numbered list with incremental diffing) " +
+                "or 'tsv' (full TSV table with hierarchy and pagination).",
+        )
+        put("default", GetScreenStateHandler.FORMAT_COMPACT_DIFF)
+    }
+    putJsonObject(GetScreenStateHandler.PARAM_FULL) {
+        put("type", "boolean")
+        put(
+            "description",
+            "With format='compact_diff': force the full numbered list instead of an incremental diff.",
+        )
+        put("default", false)
+    }
+}
 
 /**
  * Parses a pagination cursor "<id>.<page>" into (id, page). Validates FORMAT only (id present, page

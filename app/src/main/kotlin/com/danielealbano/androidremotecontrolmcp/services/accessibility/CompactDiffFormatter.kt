@@ -48,20 +48,24 @@ class CompactDiffFormatter
             lines: List<String>,
             previousLines: List<String>,
         ): String? {
-            if (lines.isEmpty() && previousLines.isNotEmpty()) {
-                return null
-            }
+            if (lines.isEmpty() && previousLines.isNotEmpty()) return null
             val prevSet = previousLines.toHashSet()
             val changed = lines.filter { it !in prevSet }
-            if (changed.isEmpty()) {
-                return "$packageName | $orientation | no change"
+            return when {
+                changed.isEmpty() -> {
+                    "$packageName | $orientation | no change"
+                }
+
+                changed.size < lines.size * DIFF_CHANGE_THRESHOLD -> {
+                    diffCache.update(packageName, lines)
+                    "$packageName | $orientation | ${lines.size} items | " +
+                        "${changed.size} changed:\n${changed.joinToString("\n")}"
+                }
+
+                else -> {
+                    null
+                }
             }
-            if (changed.size < lines.size * DIFF_CHANGE_THRESHOLD) {
-                diffCache.update(packageName, lines)
-                return "$packageName | $orientation | ${lines.size} items | " +
-                    "${changed.size} changed:\n${changed.joinToString("\n")}"
-            }
-            return null
         }
 
         private fun formatFull(
@@ -76,11 +80,6 @@ class CompactDiffFormatter
                 "$header\n${lines.joinToString("\n")}"
             }
         }
-
-        private fun resolvePackageName(result: MultiWindowResult): String =
-            result.windows.firstOrNull { it.focused }?.packageName
-                ?: result.windows.firstOrNull()?.packageName
-                ?: UNKNOWN_PACKAGE
 
         private fun collectKeptNodes(
             result: MultiWindowResult,
@@ -128,20 +127,6 @@ class CompactDiffFormatter
             }
         }
 
-        private fun isToggleNode(
-            node: AccessibilityNodeData,
-            simpleClass: String,
-        ): Boolean =
-            node.webRole in TOGGLE_WEB_ROLES ||
-                simpleClass in TOGGLE_CLASS_NAMES
-
-        private fun isImageNode(
-            node: AccessibilityNodeData,
-            simpleClass: String,
-        ): Boolean =
-            node.webRole == WEB_ROLE_IMAGE ||
-                simpleClass.contains(IMAGE_CLASS_SUBSTRING)
-
         internal fun resolveLabel(node: AccessibilityNodeData): String {
             val simpleClass =
                 compactTreeFormatter
@@ -156,51 +141,12 @@ class CompactDiffFormatter
             return sanitizeLabel(raw, truncate = node.webRole == null)
         }
 
-        private fun shortResourceId(resourceId: String?): String? {
-            if (resourceId.isNullOrBlank()) return null
-            val afterSlash = resourceId.substringAfterLast('/')
-            val short = afterSlash.substringAfterLast(':').trim()
-            return short.ifEmpty { null }
-        }
-
-        private fun sanitizeLabel(
-            raw: String,
-            truncate: Boolean,
-        ): String {
-            val cleaned =
-                raw
-                    .replace('\t', ' ')
-                    .replace('\n', ' ')
-                    .replace('\r', ' ')
-                    .replace("\"", "\\\"")
-                    .trim()
-                    .ifEmpty { FALLBACK_LABEL }
-            return if (truncate && cleaned.length > MAX_LABEL_LENGTH) {
-                cleaned.substring(0, MAX_LABEL_LENGTH) + TRUNCATION_SUFFIX
-            } else {
-                cleaned
-            }
-        }
-
-        private fun resolveStateSuffix(node: AccessibilityNodeData): String {
-            val states =
-                buildList {
-                    if (!node.enabled) add(STATE_DISABLED)
-                    if (!node.visible) add(STATE_OFFSCREEN)
-                }
-            return if (states.isEmpty()) {
-                ""
-            } else {
-                " " + states.joinToString(" ") { "($it)" }
-            }
-        }
-
         companion object {
             internal const val DIFF_CHANGE_THRESHOLD = 0.6
             internal const val MAX_LABEL_LENGTH = 100
-            private const val TRUNCATION_SUFFIX = "..."
-            private const val UNKNOWN_PACKAGE = "unknown"
-            private const val FALLBACK_LABEL = "element"
+            internal const val TRUNCATION_SUFFIX = "..."
+            internal const val UNKNOWN_PACKAGE = "unknown"
+            internal const val FALLBACK_LABEL = "element"
 
             private const val ROLE_TOGGLE = "toggle"
             private const val ROLE_INPUT = "input"
@@ -209,14 +155,14 @@ class CompactDiffFormatter
             private const val ROLE_IMAGE = "image"
             private const val ROLE_TEXT = "text"
 
-            private const val STATE_DISABLED = "disabled"
-            private const val STATE_OFFSCREEN = "offscreen"
+            internal const val STATE_DISABLED = "disabled"
+            internal const val STATE_OFFSCREEN = "offscreen"
 
-            private const val WEB_ROLE_IMAGE = "img"
-            private const val IMAGE_CLASS_SUBSTRING = "Image"
+            internal const val WEB_ROLE_IMAGE = "img"
+            internal const val IMAGE_CLASS_SUBSTRING = "Image"
 
-            private val TOGGLE_WEB_ROLES = setOf("checkbox", "switch", "radio")
-            private val TOGGLE_CLASS_NAMES =
+            internal val TOGGLE_WEB_ROLES = setOf("checkbox", "switch", "radio")
+            internal val TOGGLE_CLASS_NAMES =
                 setOf(
                     "CheckBox",
                     "Switch",
@@ -232,3 +178,61 @@ class CompactDiffFormatter
                 )
         }
     }
+
+private fun resolvePackageName(result: MultiWindowResult): String =
+    result.windows.firstOrNull { it.focused }?.packageName
+        ?: result.windows.firstOrNull()?.packageName
+        ?: CompactDiffFormatter.UNKNOWN_PACKAGE
+
+private fun isToggleNode(
+    node: AccessibilityNodeData,
+    simpleClass: String,
+): Boolean =
+    node.webRole in CompactDiffFormatter.TOGGLE_WEB_ROLES ||
+        simpleClass in CompactDiffFormatter.TOGGLE_CLASS_NAMES
+
+private fun isImageNode(
+    node: AccessibilityNodeData,
+    simpleClass: String,
+): Boolean =
+    node.webRole == CompactDiffFormatter.WEB_ROLE_IMAGE ||
+        simpleClass.contains(CompactDiffFormatter.IMAGE_CLASS_SUBSTRING)
+
+private fun shortResourceId(resourceId: String?): String? {
+    if (resourceId.isNullOrBlank()) return null
+    val afterSlash = resourceId.substringAfterLast('/')
+    val short = afterSlash.substringAfterLast(':').trim()
+    return short.ifEmpty { null }
+}
+
+private fun sanitizeLabel(
+    raw: String,
+    truncate: Boolean,
+): String {
+    val cleaned =
+        raw
+            .replace('\t', ' ')
+            .replace('\n', ' ')
+            .replace('\r', ' ')
+            .replace("\"", "\\\"")
+            .trim()
+            .ifEmpty { CompactDiffFormatter.FALLBACK_LABEL }
+    return if (truncate && cleaned.length > CompactDiffFormatter.MAX_LABEL_LENGTH) {
+        cleaned.substring(0, CompactDiffFormatter.MAX_LABEL_LENGTH) + CompactDiffFormatter.TRUNCATION_SUFFIX
+    } else {
+        cleaned
+    }
+}
+
+private fun resolveStateSuffix(node: AccessibilityNodeData): String {
+    val states =
+        buildList {
+            if (!node.enabled) add(CompactDiffFormatter.STATE_DISABLED)
+            if (!node.visible) add(CompactDiffFormatter.STATE_OFFSCREEN)
+        }
+    return if (states.isEmpty()) {
+        ""
+    } else {
+        " " + states.joinToString(" ") { "($it)" }
+    }
+}
