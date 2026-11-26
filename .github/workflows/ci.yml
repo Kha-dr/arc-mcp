@@ -34,7 +34,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          submodules: true
           # Full history + tags: build.gradle.kts derives versionName/versionCode from
           # git and fails configuration without them (no hardcoded fallback).
           fetch-depth: 0
@@ -54,6 +53,9 @@ jobs:
       - name: Run detekt
         run: ./gradlew detekt
 
+      - name: Run Android lint
+        run: ./gradlew :app:lintDebug
+
   test-unit:
     name: Unit & Integration Tests
     runs-on: ubuntu-latest
@@ -62,7 +64,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          submodules: true
           # Full history + tags: build.gradle.kts derives versionName/versionCode from
           # git and fails configuration without them (no hardcoded fallback).
           fetch-depth: 0
@@ -111,7 +112,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          submodules: true
           # Full history + tags: build.gradle.kts derives versionName/versionCode from
           # git and fails configuration without them (no hardcoded fallback). On
           # pull_request runs this reflects the ephemeral merge ref, not the post-merge
@@ -126,10 +126,8 @@ jobs:
 
       - name: Resolve cloudflared build inputs
         id: cloudflared-inputs
-        # The binary also depends on the submodule commit (version stamp, VCS info) and on the NDK
-        # clang that compiles and links it, the newest NDK as the Makefile picks it.
         run: |
-          echo "commit=$(git rev-parse HEAD:vendor/cloudflared)" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git ls-remote https://github.com/cloudflare/cloudflared.git HEAD | awk '{print $1}')" >> "$GITHUB_OUTPUT"
           echo "ndk=$(ls "$ANDROID_HOME/ndk" | sort -V | tail -1)" >> "$GITHUB_OUTPUT"
 
       - name: Cache cloudflared Android native
@@ -139,7 +137,7 @@ jobs:
           path: |
             app/src/main/jniLibs/arm64-v8a/libcloudflared.so
             app/src/main/jniLibs/x86_64/libcloudflared.so
-          key: cloudflared-android-${{ runner.os }}-go${{ env.CLOUDFLARED_GO_VERSION }}-ndk${{ steps.cloudflared-inputs.outputs.ndk }}-${{ steps.cloudflared-inputs.outputs.commit }}-${{ hashFiles('.gitmodules', 'Makefile', 'vendor/cloudflared/**/*.go', 'vendor/cloudflared/go.mod', 'vendor/cloudflared/go.sum') }}
+          key: cloudflared-android-${{ runner.os }}-go${{ env.CLOUDFLARED_GO_VERSION }}-ndk${{ steps.cloudflared-inputs.outputs.ndk }}-${{ steps.cloudflared-inputs.outputs.commit }}-${{ hashFiles('.github/workflows/ci.yml') }}
 
       - name: Set up Go
         if: steps.cache-cloudflared.outputs.cache-hit != 'true'
@@ -152,7 +150,17 @@ jobs:
 
       - name: Compile cloudflared for Android
         if: steps.cache-cloudflared.outputs.cache-hit != 'true'
-        run: make compile-cloudflared
+        run: |
+          rm -rf /tmp/cloudflared
+          git clone --depth 1 https://github.com/cloudflare/cloudflared.git /tmp/cloudflared
+          NDK_BIN="$ANDROID_HOME/ndk/${{ steps.cloudflared-inputs.outputs.ndk }}/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          OUT_DIR="$PWD/app/src/main/jniLibs"
+          mkdir -p "$OUT_DIR/arm64-v8a" "$OUT_DIR/x86_64"
+          cd /tmp/cloudflared
+          CGO_ENABLED=1 GOOS=android GOARCH=arm64 CC="$NDK_BIN/aarch64-linux-android30-clang" \
+            go build -ldflags="-s -w" -o "$OUT_DIR/arm64-v8a/libcloudflared.so" ./cmd/cloudflared
+          CGO_ENABLED=1 GOOS=android GOARCH=amd64 CC="$NDK_BIN/x86_64-linux-android30-clang" \
+            go build -ldflags="-s -w" -o "$OUT_DIR/x86_64/libcloudflared.so" ./cmd/cloudflared
 
       - name: Set up Python (geolocation DB generator)
         uses: actions/setup-python@v7
