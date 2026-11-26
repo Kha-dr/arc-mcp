@@ -167,8 +167,22 @@ class PrivacyModeIntegrationTest {
             deps.setupTree(treeWith("john@example.com"))
 
             McpIntegrationTestHelper.withTestApplication(deps) { client, _ ->
-                val first = screenStateText(client)
-                val second = screenStateText(client)
+                val first =
+                    (
+                        client
+                            .callTool(
+                                name = "android_get_screen_state",
+                                arguments = mapOf("full" to true),
+                            ).content[0] as TextContent
+                    ).text
+                val second =
+                    (
+                        client
+                            .callTool(
+                                name = "android_get_screen_state",
+                                arguments = mapOf("full" to true),
+                            ).content[0] as TextContent
+                    ).text
                 assertTrue(first.contains("[EMAIL_1]"))
                 assertTrue(second.contains("[EMAIL_1]"))
             }

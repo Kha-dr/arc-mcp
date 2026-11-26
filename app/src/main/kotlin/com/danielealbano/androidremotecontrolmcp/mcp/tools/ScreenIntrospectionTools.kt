@@ -455,7 +455,8 @@ private fun parseFormat(arguments: JsonObject?): String {
     if (format != GetScreenStateHandler.FORMAT_COMPACT_DIFF && format != GetScreenStateHandler.FORMAT_TSV) {
         throw McpToolException.InvalidParams(
             "Parameter '${GetScreenStateHandler.PARAM_FORMAT}' must be " +
-                "'${GetScreenStateHandler.FORMAT_COMPACT_DIFF}' or '${GetScreenStateHandler.FORMAT_TSV}', got: '$format'",
+                "'${GetScreenStateHandler.FORMAT_COMPACT_DIFF}' or " +
+                "'${GetScreenStateHandler.FORMAT_TSV}', got: '$format'",
         )
     }
     return format

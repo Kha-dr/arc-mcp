@@ -53,11 +53,12 @@ class AppIconCacheTest {
         val second = cache.getLaunchableApps()
 
         assertEquals(first, second)
-        verify(exactly = 1) { pm.queryIntentActivities(any(), any<PackageManager.ResolveInfoFlags>()) }
+        verify(exactly = 1) { pm.queryIntentActivities(any(), any<Int>()) }
     }
 
     /** `ResolveInfoFlags.of(0)` returns null in JVM unit tests, so the flags matcher must accept null. */
     private fun stubLaunchableApps(vararg infos: ResolveInfo) {
+        every { pm.queryIntentActivities(any(), any<Int>()) } returns infos.toList()
         every { pm.queryIntentActivities(any(), any<PackageManager.ResolveInfoFlags>()) } returns infos.toList()
     }
 

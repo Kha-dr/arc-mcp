@@ -1,6 +1,5 @@
 package com.danielealbano.androidremotecontrolmcp.services.accessibility
 
-import android.accessibilityservice.AccessibilityInputConnection
 import android.os.Build
 import android.text.InputType
 import android.view.KeyEvent
@@ -35,21 +34,6 @@ class TypeInputControllerImpl
         @RequiresApi(Build.VERSION_CODES.TIRAMISU)
         private fun getInputConnection() = McpAccessibilityService.inputMethodInstance?.getCurrentInputConnection()
 
-        private inline fun withInputConnection(block: (AccessibilityInputConnection) -> Unit): Boolean {
-            val ic =
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    getInputConnection()
-                } else {
-                    null
-                }
-            return if (ic != null) {
-                block(ic)
-                true
-            } else {
-                false
-            }
-        }
-
         override fun isReady(): Boolean =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 McpAccessibilityService.inputMethodInstance?.getCurrentInputStarted() == true &&
@@ -61,12 +45,34 @@ class TypeInputControllerImpl
         override fun commitText(
             text: CharSequence,
             newCursorPosition: Int,
-        ): Boolean = withInputConnection { it.commitText(text, newCursorPosition, null) }
+        ): Boolean =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val ic = getInputConnection()
+                if (ic != null) {
+                    ic.commitText(text, newCursorPosition, null)
+                    true
+                } else {
+                    false
+                }
+            } else {
+                false
+            }
 
         override fun setSelection(
             start: Int,
             end: Int,
-        ): Boolean = withInputConnection { it.setSelection(start, end) }
+        ): Boolean =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val ic = getInputConnection()
+                if (ic != null) {
+                    ic.setSelection(start, end)
+                    true
+                } else {
+                    false
+                }
+            } else {
+                false
+            }
 
         override fun getSurroundingText(
             beforeLength: Int,
@@ -87,16 +93,46 @@ class TypeInputControllerImpl
         }
 
         override fun performContextMenuAction(id: Int): Boolean =
-            withInputConnection {
-                it.performContextMenuAction(id)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val ic = getInputConnection()
+                if (ic != null) {
+                    ic.performContextMenuAction(id)
+                    true
+                } else {
+                    false
+                }
+            } else {
+                false
             }
 
-        override fun sendKeyEvent(event: KeyEvent): Boolean = withInputConnection { it.sendKeyEvent(event) }
+        override fun sendKeyEvent(event: KeyEvent): Boolean =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val ic = getInputConnection()
+                if (ic != null) {
+                    ic.sendKeyEvent(event)
+                    true
+                } else {
+                    false
+                }
+            } else {
+                false
+            }
 
         override fun deleteSurroundingText(
             beforeLength: Int,
             afterLength: Int,
-        ): Boolean = withInputConnection { it.deleteSurroundingText(beforeLength, afterLength) }
+        ): Boolean =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val ic = getInputConnection()
+                if (ic != null) {
+                    ic.deleteSurroundingText(beforeLength, afterLength)
+                    true
+                } else {
+                    false
+                }
+            } else {
+                false
+            }
 
         override fun isPasswordInput(): Boolean {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false

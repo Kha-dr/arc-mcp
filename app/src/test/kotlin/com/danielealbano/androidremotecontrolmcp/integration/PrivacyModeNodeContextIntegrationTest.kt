@@ -154,7 +154,11 @@ class PrivacyModeNodeContextIntegrationTest {
             val deps = privacyDeps(treeOf(apiTokenField()))
 
             McpIntegrationTestHelper.withTestApplication(deps) { client, _ ->
-                val result = client.callTool(name = "android_get_screen_state", arguments = emptyMap())
+                val result =
+                    client.callTool(
+                        name = "android_get_screen_state",
+                        arguments = mapOf("format" to "tsv"),
+                    )
                 assertNotEquals(true, result.isError)
                 assertCredentialRedacted((result.content[0] as TextContent).text)
             }
@@ -241,7 +245,11 @@ class PrivacyModeNodeContextIntegrationTest {
             val deps = privacyDeps(treeOf(contactRow))
 
             McpIntegrationTestHelper.withTestApplication(deps) { client, _ ->
-                val result = client.callTool(name = "android_get_screen_state", arguments = emptyMap())
+                val result =
+                    client.callTool(
+                        name = "android_get_screen_state",
+                        arguments = mapOf("format" to "tsv"),
+                    )
                 assertNotEquals(true, result.isError)
                 val text = (result.content[0] as TextContent).text
                 assertEmailRedacted(text)

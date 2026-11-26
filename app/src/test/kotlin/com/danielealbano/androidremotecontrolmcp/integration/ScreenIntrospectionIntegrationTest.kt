@@ -81,6 +81,26 @@ class ScreenIntrospectionIntegrationTest {
     }
 
     @Test
+    fun `get_screen_state defaults to compact_diff over streamable http`() =
+        runTest {
+            val deps = McpIntegrationTestHelper.createMockDependencies()
+            deps.setupReadyService()
+
+            McpIntegrationTestHelper.withTestApplication(deps) { client, _ ->
+                val first = client.callTool(name = "android_get_screen_state", arguments = emptyMap())
+                assertNotEquals(true, first.isError)
+                val firstText = (first.content[0] as TextContent).text
+                assertTrue(firstText.contains("com.example.app | portrait | 1 items"), firstText)
+                assertTrue(firstText.contains("[0] button \"OK\" (node_btn)"), firstText)
+
+                val second = client.callTool(name = "android_get_screen_state", arguments = emptyMap())
+                assertNotEquals(true, second.isError)
+                val secondText = (second.content[0] as TextContent).text
+                assertTrue(secondText.contains("com.example.app | portrait | no change"), secondText)
+            }
+        }
+
+    @Test
     fun `get_screen_state returns compact flat TSV with metadata`() =
         runTest {
             val deps = McpIntegrationTestHelper.createMockDependencies()
@@ -90,7 +110,7 @@ class ScreenIntrospectionIntegrationTest {
                 val result =
                     client.callTool(
                         name = "android_get_screen_state",
-                        arguments = emptyMap(),
+                        arguments = mapOf("format" to "tsv"),
                     )
                 assertNotEquals(true, result.isError)
                 assertEquals(1, result.content.size)
@@ -145,7 +165,7 @@ class ScreenIntrospectionIntegrationTest {
                 val result =
                     client.callTool(
                         name = "android_get_screen_state",
-                        arguments = mapOf("include_screenshot" to true),
+                        arguments = mapOf("include_screenshot" to true, "format" to "tsv"),
                     )
                 assertNotEquals(true, result.isError)
                 assertEquals(2, result.content.size)
@@ -236,7 +256,12 @@ class ScreenIntrospectionIntegrationTest {
                 val result =
                     client.callTool(
                         name = "android_get_screen_state",
-                        arguments = mapOf("include_offscreen" to false, "include_hierarchy" to false),
+                        arguments =
+                            mapOf(
+                                "include_offscreen" to false,
+                                "include_hierarchy" to false,
+                                "format" to "tsv",
+                            ),
                     )
                 assertNotEquals(true, result.isError)
                 val text = (result.content[0] as TextContent).text
@@ -268,7 +293,11 @@ class ScreenIntrospectionIntegrationTest {
             )
 
             McpIntegrationTestHelper.withTestApplication(deps) { client, _ ->
-                val result = client.callTool(name = "android_get_screen_state", arguments = emptyMap())
+                val result =
+                    client.callTool(
+                        name = "android_get_screen_state",
+                        arguments = mapOf("format" to "tsv"),
+                    )
                 assertNotEquals(true, result.isError)
                 val text = (result.content[0] as TextContent).text
                 assertTrue(text.contains("\nnode_bar\tView\t-\t-\t-\t0,500,1080,600\ton,ena\n"), text)
@@ -340,7 +369,7 @@ class ScreenIntrospectionIntegrationTest {
                 val result =
                     client.callTool(
                         name = "android_get_screen_state",
-                        arguments = mapOf("include_screenshot" to true),
+                        arguments = mapOf("include_screenshot" to true, "format" to "tsv"),
                     )
                 // The tool should return an error
                 assertEquals(true, result.isError)
@@ -482,7 +511,7 @@ class ScreenIntrospectionIntegrationTest {
                     val result =
                         client.callTool(
                             name = "android_get_screen_state",
-                            arguments = emptyMap(),
+                            arguments = mapOf("format" to "tsv"),
                         )
                     assertNotEquals(true, result.isError)
                     val text = (result.content[0] as TextContent).text
@@ -526,7 +555,7 @@ class ScreenIntrospectionIntegrationTest {
                     val result =
                         client.callTool(
                             name = "android_get_screen_state",
-                            arguments = emptyMap(),
+                            arguments = mapOf("format" to "tsv"),
                         )
                     assertNotEquals(true, result.isError)
                     val text = (result.content[0] as TextContent).text
@@ -564,7 +593,11 @@ class ScreenIntrospectionIntegrationTest {
                 deps.setupTree(PaginationTestTrees.keptNodeWindow(250).tree)
 
                 McpIntegrationTestHelper.withTestApplication(deps) { client, _ ->
-                    val page1Result = client.callTool(name = "android_get_screen_state", arguments = emptyMap())
+                    val page1Result =
+                        client.callTool(
+                            name = "android_get_screen_state",
+                            arguments = mapOf("format" to "tsv"),
+                        )
                     val page1 = (page1Result.content[0] as TextContent).text
                     assertTrue(page1.contains("page:1/2"))
                     val id = snapshotId(page1)
@@ -593,7 +626,11 @@ class ScreenIntrospectionIntegrationTest {
                 deps.setupTree(PaginationTestTrees.keptNodeWindow(10).tree)
 
                 McpIntegrationTestHelper.withTestApplication(deps) { client, _ ->
-                    val result = client.callTool(name = "android_get_screen_state", arguments = emptyMap())
+                    val result =
+                        client.callTool(
+                            name = "android_get_screen_state",
+                            arguments = mapOf("format" to "tsv"),
+                        )
                     val text = (result.content[0] as TextContent).text
                     assertFalse(text.contains("page:"))
                 }

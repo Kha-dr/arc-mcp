@@ -3,6 +3,7 @@ package com.danielealbano.androidremotecontrolmcp.services.mcp
 import android.app.ForegroundServiceStartNotAllowedException
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.util.Log
 import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsRepository
 import kotlinx.coroutines.TimeoutCancellationException
@@ -49,8 +50,12 @@ internal fun restartMcpServer(context: Context) {
 private fun restartMcpServerSwallowingFgs(context: Context) {
     try {
         restartMcpServer(context)
-    } catch (e: ForegroundServiceStartNotAllowedException) {
-        Log.w(TAG, "Cannot restart MCP server: foreground start not allowed (app not battery-exempt)", e)
+    } catch (e: IllegalStateException) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && e is ForegroundServiceStartNotAllowedException) {
+            Log.w(TAG, "Cannot restart MCP server: foreground start not allowed (app not battery-exempt)", e)
+        } else {
+            throw e
+        }
     }
 }
 

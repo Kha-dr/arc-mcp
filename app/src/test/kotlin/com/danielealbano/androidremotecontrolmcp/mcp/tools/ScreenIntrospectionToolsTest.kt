@@ -753,8 +753,15 @@ class ScreenIntrospectionToolsTest {
 
                 val all = freshText()
                 val onScreen =
-                    (handler.execute(buildJsonObject { put("include_offscreen", false) }).content[0] as TextContent)
-                        .text
+                    (
+                        handler
+                            .execute(
+                                buildJsonObject {
+                                    put("include_offscreen", false)
+                                    put("format", "tsv")
+                                },
+                            ).content[0] as TextContent
+                    ).text
 
                 assertTrue(all.contains("page:1/2"), all)
                 assertFalse(onScreen.contains("page:"), onScreen)

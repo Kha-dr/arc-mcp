@@ -3,6 +3,7 @@ package com.danielealbano.androidremotecontrolmcp.services.shell
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Binder
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.RemoteException
 import android.util.Log
@@ -15,7 +16,12 @@ class ShellUserService(
     context: Context,
 ) : IShellService.Stub() {
     private val appUid =
-        context.packageManager.getPackageUid(context.packageName, PackageManager.PackageInfoFlags.of(0))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.packageManager.getPackageUid(context.packageName, PackageManager.PackageInfoFlags.of(0))
+        } else {
+            @Suppress("DEPRECATION")
+            context.packageManager.getPackageUid(context.packageName, 0)
+        }
     private val host = ShellProcessHost(ShellScriptBuilder.ANDROID_SHELL_PATH, ::killProcessGroup)
 
     init {
