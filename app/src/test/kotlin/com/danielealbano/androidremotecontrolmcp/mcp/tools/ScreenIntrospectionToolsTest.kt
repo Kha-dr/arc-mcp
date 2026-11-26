@@ -344,7 +344,7 @@ class ScreenIntrospectionToolsTest {
             runTest {
                 setupReadyService()
 
-                val result = handler.execute(null)
+                val result = handler.execute(buildJsonObject { put("format", "tsv") })
 
                 assertEquals(1, result.content.size)
                 assertTrue(result.content[0] is TextContent)
@@ -475,7 +475,7 @@ class ScreenIntrospectionToolsTest {
                     )
                 } returns degradedOutput
 
-                val result = handler.execute(null)
+                val result = handler.execute(buildJsonObject { put("format", "tsv") })
 
                 assertEquals(1, result.content.size)
                 val textContent = result.content[0] as TextContent
@@ -650,6 +650,7 @@ class ScreenIntrospectionToolsTest {
                 val result =
                     handler.execute(
                         buildJsonObject {
+                            put("format", "tsv")
                             put("include_offscreen", false)
                             put("include_hierarchy", false)
                         },
@@ -780,6 +781,7 @@ class ScreenIntrospectionToolsTest {
                         handler
                             .execute(
                                 buildJsonObject {
+                                    put("format", "tsv")
                                     put("include_offscreen", false)
                                     put("include_hierarchy", false)
                                 },

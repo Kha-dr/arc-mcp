@@ -366,7 +366,7 @@ class PrivacyModeNodeContextIntegrationTest {
 
             McpIntegrationTestHelper.withTestApplication(deps) { client, _ ->
                 val screen =
-                    client.callTool(name = "android_get_screen_state", arguments = emptyMap())
+                    client.callTool(name = "android_get_screen_state", arguments = mapOf("format" to "tsv"))
                 val screenLabel =
                     Regex("^\\* node_code: (.*)$", RegexOption.MULTILINE)
                         .find((screen.content[0] as TextContent).text)!!

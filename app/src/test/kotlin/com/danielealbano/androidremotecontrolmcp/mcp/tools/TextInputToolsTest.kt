@@ -26,7 +26,9 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkConstructor
 import io.mockk.unmockkAll
+import io.mockk.unmockkConstructor
 import io.mockk.verify
 import io.mockk.verifyOrder
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
@@ -2574,10 +2576,23 @@ class TextInputToolsTest {
                 api30,
             )
 
+        @AfterEach
+        fun tearDownApi30Mocks() {
+            unmockkConstructor(Bundle::class)
+        }
+
         private fun setupFocusedNode(
             initialText: String,
             setTextResult: Boolean = true,
         ): AccessibilityNodeInfo {
+            coEvery { mockActionExecutor.clickNode(any(), any()) } returns Result.success(Unit)
+            var storedBundleText: CharSequence? = null
+            mockkConstructor(Bundle::class)
+            every { anyConstructed<Bundle>().putCharSequence(any(), any()) } answers {
+                storedBundleText = secondArg()
+            }
+            every { anyConstructed<Bundle>().getCharSequence(any()) } answers { storedBundleText }
+
             val fieldNode = mockk<AccessibilityNodeInfo>(relaxed = true)
             every { fieldNode.isEditable } returns true
             every { fieldNode.isPassword } returns false
