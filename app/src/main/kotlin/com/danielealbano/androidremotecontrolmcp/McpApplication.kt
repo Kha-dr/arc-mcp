@@ -10,7 +10,6 @@ import com.danielealbano.androidremotecontrolmcp.data.repository.SettingsReposit
 import com.danielealbano.androidremotecontrolmcp.services.apps.AppIconCache
 import com.danielealbano.androidremotecontrolmcp.services.shell.ShizukuProviderSwitchImpl
 import com.danielealbano.androidremotecontrolmcp.services.update.UpdateCheckScheduler
-import com.danielealbano.androidremotecontrolmcp.startup.runFlavorStartupMigrations
 import com.jakewharton.processphoenix.ProcessPhoenix
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -53,9 +52,6 @@ class McpApplication :
     override fun onCreate() {
         super.onCreate()
         if (ProcessPhoenix.isPhoenixProcess(this)) return
-        // Flavor-specific one-time migrations (gms: geofence config → dedicated key), launched eagerly
-        // on a background coroutine (non-blocking — must never stall onCreate). No-op in foss.
-        runFlavorStartupMigrations(this)
         createNotificationChannels()
         configureOsmdroid()
         appIconCache.preload()

@@ -50,7 +50,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavHostController
 import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarBackButton
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarTitle
@@ -61,7 +60,6 @@ import kotlinx.coroutines.launch
 @Composable
 fun ChannelSettingsScreen(
     viewModel: ChannelViewModel,
-    navController: NavHostController,
     onNavigateToNotificationFilter: () -> Unit,
     onNavigateToWifiMonitor: () -> Unit,
     onNavigateBack: () -> Unit,
@@ -225,7 +223,6 @@ fun ChannelSettingsScreen(
                         ),
                 )
             }
-            geofenceEventSourceItem(navController)
         }
     }
 }

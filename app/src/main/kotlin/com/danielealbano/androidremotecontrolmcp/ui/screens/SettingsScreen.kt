@@ -24,7 +24,6 @@ import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.ShellSettin
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.StorageSettingsScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.TunnelSettingsScreen
 import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.WifiMonitorScreen
-import com.danielealbano.androidremotecontrolmcp.ui.screens.settings.geofenceDestinations
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.ChannelViewModel
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.MainViewModel
 
@@ -108,7 +107,6 @@ fun SettingsScreen(
         composable(SettingsRoute.ChannelSettings.route) {
             ChannelSettingsScreen(
                 viewModel = channelViewModel,
-                navController = navController,
                 onNavigateToNotificationFilter = {
                     navController.navigate(SettingsRoute.NotificationFilter.route)
                 },
@@ -130,6 +128,5 @@ fun SettingsScreen(
                 onNavigateBack = { navController.popBackStack() },
             )
         }
-        geofenceDestinations(navController)
     }
 }

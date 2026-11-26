@@ -37,9 +37,6 @@ class EventChannelService : Service() {
     lateinit var eventDispatcher: EventDispatcher
 
     @Inject
-    lateinit var geofenceController: GeofenceChannelController
-
-    @Inject
     lateinit var serverLogRepository: ServerLogRepository
 
     @Inject
@@ -63,7 +60,6 @@ class EventChannelService : Service() {
         when (intent?.action) {
             ACTION_START -> handleStart()
             ACTION_STOP -> handleStop()
-            ACTION_GEOFENCE_EVENT -> geofenceController.handleGeofenceIntent(intent)
         }
         return START_STICKY
     }
@@ -102,7 +98,6 @@ class EventChannelService : Service() {
             }
 
             startListeners(config)
-            geofenceController.onChannelStarted(eventDispatcher, serviceScope)
 
             settingsRepository.eventChannelConfig.collect { newConfig ->
                 if (!newConfig.enabled) {
@@ -119,7 +114,6 @@ class EventChannelService : Service() {
         notificationEventListener = null
         wifiEventListener?.stop()
         wifiEventListener = null
-        geofenceController.onChannelStopped()
         eventDispatcher.stop()
         _serviceStatus.value = ChannelConnectionStatus.Idle
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -158,7 +152,6 @@ class EventChannelService : Service() {
         } else {
             wifiEventListener?.updateConfig(config.wifi)
         }
-        // Geofence config is observed independently by the GeofenceChannelController (gms); nothing to do here.
     }
 
     private fun createNotificationChannel() {
@@ -183,7 +176,6 @@ class EventChannelService : Service() {
         // Stop listeners BEFORE cancelling scope — listeners may launch cleanup coroutines
         notificationEventListener?.stop()
         wifiEventListener?.stop()
-        geofenceController.onChannelStopped()
         eventDispatcher.stop()
         if (startLogged) {
             serverLogRepository.log(ServerLogEntry.Type.CHANNEL, CHANNEL_STOPPED_LOG_MESSAGE)
@@ -198,9 +190,6 @@ class EventChannelService : Service() {
     companion object {
         const val ACTION_START = "com.danielealbano.androidremotecontrolmcp.channel.START"
         const val ACTION_STOP = "com.danielealbano.androidremotecontrolmcp.channel.STOP"
-        const val ACTION_GEOFENCE_EVENT = "com.danielealbano.androidremotecontrolmcp.channel.GEOFENCE_EVENT"
-        const val EXTRA_GEOFENCE_ZONE_ID = "geofence_zone_id"
-        const val EXTRA_GEOFENCE_TRANSITION = "geofence_transition"
 
         private const val NOTIFICATION_ID = 2
         private const val CHANNEL_ID = "event_channel_status"
