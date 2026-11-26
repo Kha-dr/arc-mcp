@@ -349,6 +349,7 @@ object McpIntegrationTestHelper {
             deps.placeholderSubstitutor,
             toolNamePrefix,
             perms,
+            sdkIntProvider = { android.os.Build.VERSION_CODES.TIRAMISU },
         )
         registerUtilityTools(
             registrar,

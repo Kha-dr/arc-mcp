@@ -2,10 +2,10 @@
 
 package com.danielealbano.androidremotecontrolmcp.mcp.tools
 
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.accessibility.AccessibilityNodeInfo
-import android.view.inputmethod.SurroundingText
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.privacy.PlaceholderSubstitutor
@@ -18,6 +18,7 @@ import com.danielealbano.androidremotecontrolmcp.services.accessibility.Accessib
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.ActionExecutor
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.CachedNode
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.ElementFinder
+import com.danielealbano.androidremotecontrolmcp.services.accessibility.SurroundingTextData
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.TypeInputController
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.WindowData
 import io.modelcontextprotocol.kotlin.sdk.server.Server
@@ -278,7 +279,7 @@ private fun preRetryLengthCheckPassed(
  * (fewer than MAX_SURROUNDING_TEXT_LENGTH characters before the cursor), or null when neither holds (a field that
  * reports no offset, like a Compose text field, with the cursor further in) or the read failed.
  */
-private fun typedLength(window: SurroundingText?): Int? =
+private fun typedLength(window: SurroundingTextData?): Int? =
     when {
         window == null -> null
         window.offset >= 0 -> window.offset + window.text.length
@@ -530,7 +531,7 @@ internal fun readWholeField(
 }
 
 /** Whether [window], read with MAX_SURROUNDING_TEXT_LENGTH asked on each side of the cursor, holds the whole field. */
-private fun coversField(window: SurroundingText): Boolean =
+private fun coversField(window: SurroundingTextData): Boolean =
     window.selectionStart < MAX_SURROUNDING_TEXT_LENGTH &&
         window.text.length - window.selectionEnd < MAX_SURROUNDING_TEXT_LENGTH
 
@@ -694,9 +695,53 @@ internal suspend fun responseFieldContent(
 
 internal const val FIELD_CONTENT_UNREADABLE = "(unable to read field content)"
 
+/**
+ * Performs an `ACTION_SET_TEXT` fallback on the focused editable node when running on API < 33
+ * (where `AccessibilityService.InputMethod` is unavailable).
+ *
+ * Calls [transform] with the current field text to produce the new text, or `null` when no
+ * mutation is needed (e.g. field already empty on clear). Returns a [FieldRead] containing the
+ * refreshed field text after `ACTION_SET_TEXT` succeeds.
+ */
+internal fun performSetTextFallback(
+    accessibilityServiceProvider: AccessibilityServiceProvider,
+    nodeId: String,
+    fieldNodeId: String,
+    windows: List<WindowData>,
+    transform: (currentText: String) -> String?,
+): FieldRead {
+    val focusedNode =
+        findFocusedEditableNode(accessibilityServiceProvider)
+            ?: throw McpToolException.ActionFailed(
+                "No focused editable node found for node '$nodeId'",
+            )
+    try {
+        val currentText = focusedNode.text?.toString() ?: ""
+        val newText = transform(currentText)
+        if (newText == null) {
+            return FieldRead(currentText, fieldNodeId, focusedNode.isPassword, windows)
+        }
+        val arguments =
+            Bundle().apply {
+                putCharSequence(
+                    AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
+                    newText,
+                )
+            }
+        if (!focusedNode.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments)) {
+            throw McpToolException.ActionFailed("ACTION_SET_TEXT failed on node '$nodeId'")
+        }
+        focusedNode.refresh()
+        val updatedText = focusedNode.text?.toString() ?: newText
+        return FieldRead(updatedText, fieldNodeId, focusedNode.isPassword, windows)
+    } finally {
+        @Suppress("DEPRECATION")
+        focusedNode.recycle()
+    }
+}
+
 class TypeAppendTextTool
-    @Inject
-    constructor(
+    internal constructor(
         private val treeParser: AccessibilityTreeParser,
         private val actionExecutor: ActionExecutor,
         private val accessibilityServiceProvider: AccessibilityServiceProvider,
@@ -705,7 +750,30 @@ class TypeAppendTextTool
         private val privacyToolGate: PrivacyToolGate,
         private val substitutor: PlaceholderSubstitutor,
         private val targetResolver: NodeTargetResolver,
+        private val sdkIntProvider: () -> Int,
     ) {
+        @Inject
+        constructor(
+            treeParser: AccessibilityTreeParser,
+            actionExecutor: ActionExecutor,
+            accessibilityServiceProvider: AccessibilityServiceProvider,
+            typeInputController: TypeInputController,
+            nodeCache: AccessibilityNodeCache,
+            privacyToolGate: PrivacyToolGate,
+            substitutor: PlaceholderSubstitutor,
+            targetResolver: NodeTargetResolver,
+        ) : this(
+            treeParser,
+            actionExecutor,
+            accessibilityServiceProvider,
+            typeInputController,
+            nodeCache,
+            privacyToolGate,
+            substitutor,
+            targetResolver,
+            { Build.VERSION.SDK_INT },
+        )
+
         suspend fun execute(arguments: JsonObject?): CallToolResult {
             val target = targetResolver.parse(arguments)
 
@@ -730,24 +798,39 @@ class TypeAppendTextTool
                     val clickResult = actionExecutor.clickNode(nodeId, result.windows)
                     clickResult.onFailure { e -> mapNodeActionException(e, nodeId) }
 
-                    // Wait for input focus on the target, then for its InputConnection (max 500ms each, 50ms interval)
+                    // Wait for input focus on the target
                     val fieldNodeId =
                         focusedField(accessibilityServiceProvider, actionExecutor, readNodes, result.windows, nodeId)
-                    awaitInputConnectionReady(typeInputController, nodeId)
 
-                    // Position cursor at end
-                    val textLength = readFieldText(typeInputController, nodeId).length
-                    if (!typeInputController.setSelection(textLength, textLength)) {
-                        throw McpToolException.ActionFailed(
-                            "Failed to position cursor in node '$nodeId' — input connection lost",
-                        )
+                    if (sdkIntProvider() < Build.VERSION_CODES.TIRAMISU) {
+                        val fieldRead =
+                            performSetTextFallback(
+                                accessibilityServiceProvider,
+                                nodeId,
+                                fieldNodeId,
+                                result.windows,
+                            ) { currentText ->
+                                currentText + text
+                            }
+                        nodeId to fieldRead
+                    } else {
+                        // Wait for InputConnection (max 500ms, 50ms interval)
+                        awaitInputConnectionReady(typeInputController, nodeId)
+
+                        // Position cursor at end
+                        val textLength = readFieldText(typeInputController, nodeId).length
+                        if (!typeInputController.setSelection(textLength, textLength)) {
+                            throw McpToolException.ActionFailed(
+                                "Failed to position cursor in node '$nodeId' — input connection lost",
+                            )
+                        }
+
+                        // Type code point by code point
+                        typeCharByChar(text, typingSpeed, typingSpeedVariance, typeInputController)
+
+                        // Read field content after operation for verification
+                        nodeId to readField(typeInputController, fieldNodeId, result.windows, textLength + text.length)
                     }
-
-                    // Type code point by code point
-                    typeCharByChar(text, typingSpeed, typingSpeedVariance, typeInputController)
-
-                    // Read field content after operation for verification
-                    nodeId to readField(typeInputController, fieldNodeId, result.windows, textLength + text.length)
                 }
 
             Log.d(TAG, "type_append_text: typed ${text.length} chars on node '$nodeId'")
@@ -817,8 +900,7 @@ class TypeAppendTextTool
     }
 
 class TypeInsertTextTool
-    @Inject
-    constructor(
+    internal constructor(
         private val treeParser: AccessibilityTreeParser,
         private val actionExecutor: ActionExecutor,
         private val accessibilityServiceProvider: AccessibilityServiceProvider,
@@ -827,7 +909,30 @@ class TypeInsertTextTool
         private val privacyToolGate: PrivacyToolGate,
         private val substitutor: PlaceholderSubstitutor,
         private val targetResolver: NodeTargetResolver,
+        private val sdkIntProvider: () -> Int,
     ) {
+        @Inject
+        constructor(
+            treeParser: AccessibilityTreeParser,
+            actionExecutor: ActionExecutor,
+            accessibilityServiceProvider: AccessibilityServiceProvider,
+            typeInputController: TypeInputController,
+            nodeCache: AccessibilityNodeCache,
+            privacyToolGate: PrivacyToolGate,
+            substitutor: PlaceholderSubstitutor,
+            targetResolver: NodeTargetResolver,
+        ) : this(
+            treeParser,
+            actionExecutor,
+            accessibilityServiceProvider,
+            typeInputController,
+            nodeCache,
+            privacyToolGate,
+            substitutor,
+            targetResolver,
+            { Build.VERSION.SDK_INT },
+        )
+
         @Suppress("ThrowsCount")
         suspend fun execute(arguments: JsonObject?): CallToolResult {
             val target = targetResolver.parse(arguments)
@@ -858,32 +963,29 @@ class TypeInsertTextTool
                     val clickResult = actionExecutor.clickNode(nodeId, result.windows)
                     clickResult.onFailure { e -> mapNodeActionException(e, nodeId) }
 
-                    // Wait for input focus on the target, then for its InputConnection
+                    // Wait for input focus on the target
                     val fieldNodeId =
                         focusedField(accessibilityServiceProvider, actionExecutor, readNodes, result.windows, nodeId)
-                    awaitInputConnectionReady(typeInputController, nodeId)
 
-                    // Validate offset against current text length
-                    val textLength = readFieldText(typeInputController, nodeId).length
-                    if (offset > textLength) {
-                        throw McpToolException.InvalidParams(
-                            "offset ($offset) exceeds text length ($textLength) in node '$nodeId'",
-                        )
+                    if (sdkIntProvider() < Build.VERSION_CODES.TIRAMISU) {
+                        nodeId to insertTextFallback(nodeId, fieldNodeId, result.windows, text, offset)
+                    } else {
+                        awaitInputConnectionReady(typeInputController, nodeId)
+                        val textLength = readFieldText(typeInputController, nodeId).length
+                        if (offset > textLength) {
+                            throw McpToolException.InvalidParams(
+                                "offset ($offset) exceeds text length ($textLength) in node '$nodeId'",
+                            )
+                        }
+                        if (!typeInputController.setSelection(offset, offset)) {
+                            throw McpToolException.ActionFailed(
+                                "Failed to position cursor at offset $offset " +
+                                    "in node '$nodeId' — input connection lost",
+                            )
+                        }
+                        typeCharByChar(text, typingSpeed, typingSpeedVariance, typeInputController)
+                        nodeId to readField(typeInputController, fieldNodeId, result.windows, offset + text.length)
                     }
-
-                    // Position cursor at offset — check return value
-                    if (!typeInputController.setSelection(offset, offset)) {
-                        throw McpToolException.ActionFailed(
-                            "Failed to position cursor at offset $offset " +
-                                "in node '$nodeId' — input connection lost",
-                        )
-                    }
-
-                    // Type code point by code point
-                    typeCharByChar(text, typingSpeed, typingSpeedVariance, typeInputController)
-
-                    // Read field content after operation for verification
-                    nodeId to readField(typeInputController, fieldNodeId, result.windows, offset + text.length)
                 }
 
             Log.d(TAG, "type_insert_text: typed ${text.length} chars at offset $offset on '$nodeId'")
@@ -893,6 +995,22 @@ class TypeInsertTextTool
                     "Field content: $redactedFieldContent",
             )
         }
+
+        private fun insertTextFallback(
+            nodeId: String,
+            fieldNodeId: String,
+            windows: List<WindowData>,
+            text: String,
+            offset: Int,
+        ): FieldRead =
+            performSetTextFallback(accessibilityServiceProvider, nodeId, fieldNodeId, windows) { currentText ->
+                if (offset > currentText.length) {
+                    throw McpToolException.InvalidParams(
+                        "offset ($offset) exceeds text length (${currentText.length}) in node '$nodeId'",
+                    )
+                }
+                currentText.substring(0, offset) + text + currentText.substring(offset)
+            }
 
         fun register(
             registrar: LoggedToolRegistrar,
@@ -986,8 +1104,7 @@ class TypeInsertTextTool
  * 6. Type new_text code point by code point via commitText() (if non-empty)
  */
 class TypeReplaceTextTool
-    @Inject
-    constructor(
+    internal constructor(
         private val treeParser: AccessibilityTreeParser,
         private val actionExecutor: ActionExecutor,
         private val accessibilityServiceProvider: AccessibilityServiceProvider,
@@ -996,7 +1113,30 @@ class TypeReplaceTextTool
         private val privacyToolGate: PrivacyToolGate,
         private val substitutor: PlaceholderSubstitutor,
         private val targetResolver: NodeTargetResolver,
+        private val sdkIntProvider: () -> Int,
     ) {
+        @Inject
+        constructor(
+            treeParser: AccessibilityTreeParser,
+            actionExecutor: ActionExecutor,
+            accessibilityServiceProvider: AccessibilityServiceProvider,
+            typeInputController: TypeInputController,
+            nodeCache: AccessibilityNodeCache,
+            privacyToolGate: PrivacyToolGate,
+            substitutor: PlaceholderSubstitutor,
+            targetResolver: NodeTargetResolver,
+        ) : this(
+            treeParser,
+            actionExecutor,
+            accessibilityServiceProvider,
+            typeInputController,
+            nodeCache,
+            privacyToolGate,
+            substitutor,
+            targetResolver,
+            { Build.VERSION.SDK_INT },
+        )
+
         @Suppress("ThrowsCount", "LongMethod")
         suspend fun execute(arguments: JsonObject?): CallToolResult {
             val target = targetResolver.parse(arguments)
@@ -1032,44 +1172,64 @@ class TypeReplaceTextTool
                     val clickResult = actionExecutor.clickNode(nodeId, result.windows)
                     clickResult.onFailure { e -> mapNodeActionException(e, nodeId) }
 
-                    // Wait for input focus on the target, then for its InputConnection
+                    // Wait for input focus on the target
                     val fieldNodeId =
                         focusedField(accessibilityServiceProvider, actionExecutor, readNodes, result.windows, nodeId)
-                    awaitInputConnectionReady(typeInputController, nodeId)
 
-                    // Get the whole text and find the search string
-                    val fullText = readFieldText(typeInputController, nodeId)
-                    val searchIndex = fullText.indexOf(search)
-                    if (searchIndex == -1) {
-                        throw McpToolException.NodeNotFound(
-                            "Search text (${search.length} chars) not found in node '$nodeId'",
-                        )
+                    if (sdkIntProvider() < Build.VERSION_CODES.TIRAMISU) {
+                        val fieldRead =
+                            performSetTextFallback(
+                                accessibilityServiceProvider,
+                                nodeId,
+                                fieldNodeId,
+                                result.windows,
+                            ) { currentText ->
+                                val searchIndex = currentText.indexOf(search)
+                                if (searchIndex == -1) {
+                                    throw McpToolException.NodeNotFound(
+                                        "Search text (${search.length} chars) not found in node '$nodeId'",
+                                    )
+                                }
+                                currentText.replaceRange(searchIndex, searchIndex + search.length, newText)
+                            }
+                        nodeId to fieldRead
+                    } else {
+                        awaitInputConnectionReady(typeInputController, nodeId)
+
+                        // Get the whole text and find the search string
+                        val fullText = readFieldText(typeInputController, nodeId)
+                        val searchIndex = fullText.indexOf(search)
+                        if (searchIndex == -1) {
+                            throw McpToolException.NodeNotFound(
+                                "Search text (${search.length} chars) not found in node '$nodeId'",
+                            )
+                        }
+
+                        // Select the found text — check return value
+                        if (!typeInputController.setSelection(searchIndex, searchIndex + search.length)) {
+                            throw McpToolException.ActionFailed(
+                                "Failed to select text in node '$nodeId' — input connection lost",
+                            )
+                        }
+
+                        // Delete the selection, then put the cursor where it was: the read-back can move it, and a
+                        // field that reformats its text after the deletion can be shorter than the found position
+                        val afterDeletion = deleteSelection(typeInputController, fullText, nodeId)
+                        val cursor = minOf(searchIndex, afterDeletion.length)
+                        if (!typeInputController.setSelection(cursor, cursor)) {
+                            throw McpToolException.ActionFailed(
+                                "Failed to position cursor in node '$nodeId' — input connection lost",
+                            )
+                        }
+
+                        // Type replacement text code point by code point (if non-empty)
+                        if (newText.isNotEmpty()) {
+                            typeCharByChar(newText, typingSpeed, typingSpeedVariance, typeInputController)
+                        }
+
+                        // Read field content after operation for verification
+                        nodeId to readField(typeInputController, fieldNodeId, result.windows, cursor + newText.length)
                     }
-
-                    // Select the found text — check return value
-                    if (!typeInputController.setSelection(searchIndex, searchIndex + search.length)) {
-                        throw McpToolException.ActionFailed(
-                            "Failed to select text in node '$nodeId' — input connection lost",
-                        )
-                    }
-
-                    // Delete the selection, then put the cursor where it was: the read-back can move it, and a field
-                    // that reformats its text after the deletion can be shorter than the found position
-                    val afterDeletion = deleteSelection(typeInputController, fullText, nodeId)
-                    val cursor = minOf(searchIndex, afterDeletion.length)
-                    if (!typeInputController.setSelection(cursor, cursor)) {
-                        throw McpToolException.ActionFailed(
-                            "Failed to position cursor in node '$nodeId' — input connection lost",
-                        )
-                    }
-
-                    // Type replacement text code point by code point (if non-empty)
-                    if (newText.isNotEmpty()) {
-                        typeCharByChar(newText, typingSpeed, typingSpeedVariance, typeInputController)
-                    }
-
-                    // Read field content after operation for verification
-                    nodeId to readField(typeInputController, fieldNodeId, result.windows, cursor + newText.length)
                 }
 
             Log.d(
@@ -1165,8 +1325,7 @@ class TypeReplaceTextTool
  * All InputConnection return values are checked for robustness.
  */
 class TypeClearTextTool
-    @Inject
-    constructor(
+    internal constructor(
         private val treeParser: AccessibilityTreeParser,
         private val actionExecutor: ActionExecutor,
         private val accessibilityServiceProvider: AccessibilityServiceProvider,
@@ -1174,7 +1333,28 @@ class TypeClearTextTool
         private val nodeCache: AccessibilityNodeCache,
         private val privacyToolGate: PrivacyToolGate,
         private val targetResolver: NodeTargetResolver,
+        private val sdkIntProvider: () -> Int,
     ) {
+        @Inject
+        constructor(
+            treeParser: AccessibilityTreeParser,
+            actionExecutor: ActionExecutor,
+            accessibilityServiceProvider: AccessibilityServiceProvider,
+            typeInputController: TypeInputController,
+            nodeCache: AccessibilityNodeCache,
+            privacyToolGate: PrivacyToolGate,
+            targetResolver: NodeTargetResolver,
+        ) : this(
+            treeParser,
+            actionExecutor,
+            accessibilityServiceProvider,
+            typeInputController,
+            nodeCache,
+            privacyToolGate,
+            targetResolver,
+            { Build.VERSION.SDK_INT },
+        )
+
         /** What happened under the typing lock. */
         private sealed interface ClearOutcome {
             data class Ambiguous(
@@ -1224,28 +1404,53 @@ class TypeClearTextTool
             val clickResult = actionExecutor.clickNode(nodeId, result.windows)
             clickResult.onFailure { e -> mapNodeActionException(e, nodeId) }
 
-            // Wait for input focus on the target, then for its InputConnection
+            // Wait for input focus on the target
             val fieldNodeId =
                 focusedField(accessibilityServiceProvider, actionExecutor, readNodes, result.windows, nodeId)
-            awaitInputConnectionReady(typeInputController, nodeId)
 
-            // Check if field has text — skip clear if already empty
-            val text = readFieldText(typeInputController, nodeId)
-            return if (text.isEmpty()) {
-                Log.d(TAG, "type_clear_text: field already empty on '$nodeId'")
-                ClearOutcome.AlreadyEmpty(nodeId)
+            return if (sdkIntProvider() < Build.VERSION_CODES.TIRAMISU) {
+                var wasEmpty = false
+                val field =
+                    performSetTextFallback(
+                        accessibilityServiceProvider,
+                        nodeId,
+                        fieldNodeId,
+                        result.windows,
+                    ) { currentText ->
+                        if (currentText.isEmpty()) {
+                            wasEmpty = true
+                            null
+                        } else {
+                            ""
+                        }
+                    }
+                if (wasEmpty) {
+                    Log.d(TAG, "type_clear_text: field already empty on '$nodeId'")
+                    ClearOutcome.AlreadyEmpty(nodeId)
+                } else {
+                    ClearOutcome.Cleared(nodeId, field)
+                }
             } else {
-                // Select all text — check return value
-                requireInputStep(
-                    typeInputController.performContextMenuAction(android.R.id.selectAll),
-                    "Failed to select all text in node '$nodeId' — input connection lost",
-                )
+                awaitInputConnectionReady(typeInputController, nodeId)
 
-                // Delete the selection and wait until the field reads back changed
-                deleteSelection(typeInputController, text, nodeId)
+                // Check if field has text — skip clear if already empty
+                val text = readFieldText(typeInputController, nodeId)
+                if (text.isEmpty()) {
+                    Log.d(TAG, "type_clear_text: field already empty on '$nodeId'")
+                    ClearOutcome.AlreadyEmpty(nodeId)
+                } else {
+                    // Select all text — check return value
+                    requireInputStep(
+                        typeInputController.performContextMenuAction(android.R.id.selectAll),
+                        "Failed to select all text in node '$nodeId' — input connection lost",
+                    )
 
-                // Read field content after operation for verification
-                ClearOutcome.Cleared(nodeId, readField(typeInputController, fieldNodeId, result.windows, 0))
+                    // Delete the selection and wait until the field reads back changed
+                    deleteSelection(typeInputController, text, nodeId)
+
+                    // Read field content after operation for verification
+                    ClearOutcome.Cleared(nodeId, readField(typeInputController, fieldNodeId, result.windows, 0))
+                }
             }
         }
 
@@ -1484,6 +1689,7 @@ fun registerTextInputTools(
     substitutor: PlaceholderSubstitutor,
     toolNamePrefix: String,
     perms: ToolPermissionsConfig,
+    sdkIntProvider: () -> Int = { Build.VERSION.SDK_INT },
 ) {
     val targetResolver = NodeTargetResolver(elementFinder, privacyToolGate, substitutor)
     if (perms.isToolEnabled(TypeAppendTextTool.TOOL_NAME)) {
@@ -1496,6 +1702,7 @@ fun registerTextInputTools(
             privacyToolGate,
             substitutor,
             targetResolver,
+            sdkIntProvider,
         ).register(registrar, toolNamePrefix)
     }
     if (perms.isToolEnabled(TypeInsertTextTool.TOOL_NAME)) {
@@ -1508,6 +1715,7 @@ fun registerTextInputTools(
             privacyToolGate,
             substitutor,
             targetResolver,
+            sdkIntProvider,
         ).register(registrar, toolNamePrefix)
     }
     if (perms.isToolEnabled(TypeReplaceTextTool.TOOL_NAME)) {
@@ -1520,6 +1728,7 @@ fun registerTextInputTools(
             privacyToolGate,
             substitutor,
             targetResolver,
+            sdkIntProvider,
         ).register(registrar, toolNamePrefix)
     }
     if (perms.isToolEnabled(TypeClearTextTool.TOOL_NAME)) {
@@ -1531,6 +1740,7 @@ fun registerTextInputTools(
             nodeCache,
             privacyToolGate,
             targetResolver,
+            sdkIntProvider,
         ).register(registrar, toolNamePrefix)
     }
     if (perms.isToolEnabled(PressKeyTool.TOOL_NAME)) {

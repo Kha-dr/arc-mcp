@@ -1,9 +1,8 @@
 package com.danielealbano.androidremotecontrolmcp.testutil
 
-import android.view.inputmethod.SurroundingText
+import com.danielealbano.androidremotecontrolmcp.services.accessibility.SurroundingTextData
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.TypeInputController
 import io.mockk.every
-import io.mockk.mockk
 
 /**
  * Makes the [controller] mock edit an in-memory text field holding [initial], with the cursor at [cursor]:
@@ -67,7 +66,7 @@ class FakeTextField(
     private fun window(
         before: Int,
         after: Int,
-    ): SurroundingText {
+    ): SurroundingTextData {
         val shown =
             if (readsBehind > 0) {
                 readsBehind--
@@ -83,11 +82,11 @@ class FakeTextField(
         val windowOffset = if (reportsOffset) start else -1
         val windowSelectionStart = cursorStart - start
         val windowSelectionEnd = cursorEnd - start
-        val surrounding = mockk<SurroundingText>()
-        every { surrounding.text } returns windowText
-        every { surrounding.offset } returns windowOffset
-        every { surrounding.selectionStart } returns windowSelectionStart
-        every { surrounding.selectionEnd } returns windowSelectionEnd
-        return surrounding
+        return SurroundingTextData(
+            text = windowText,
+            selectionStart = windowSelectionStart,
+            selectionEnd = windowSelectionEnd,
+            offset = windowOffset,
+        )
     }
 }

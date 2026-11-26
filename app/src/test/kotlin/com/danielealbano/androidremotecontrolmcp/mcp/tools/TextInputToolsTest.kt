@@ -5,7 +5,6 @@ package com.danielealbano.androidremotecontrolmcp.mcp.tools
 import android.os.Bundle
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
-import android.view.inputmethod.SurroundingText
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.privacy.PrivacyToolGate
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityNodeCache
@@ -16,6 +15,7 @@ import com.danielealbano.androidremotecontrolmcp.services.accessibility.ActionEx
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.BoundsData
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.CachedNode
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.ElementFinder
+import com.danielealbano.androidremotecontrolmcp.services.accessibility.SurroundingTextData
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.TypeInputController
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.WindowData
 import com.danielealbano.androidremotecontrolmcp.testutil.FakeTextField
@@ -109,14 +109,13 @@ class TextInputToolsTest {
     private fun createMockSurroundingText(
         text: String,
         offset: Int = 0,
-    ): SurroundingText {
-        val mock = mockk<SurroundingText>()
-        every { mock.text } returns text
-        every { mock.offset } returns offset
-        every { mock.selectionStart } returns text.length
-        every { mock.selectionEnd } returns text.length
-        return mock
-    }
+    ): SurroundingTextData =
+        SurroundingTextData(
+            text = text,
+            selectionStart = text.length,
+            selectionEnd = text.length,
+            offset = offset,
+        )
 
     /**
      * Sets up mockTypeInputController to handle per-character verification.
@@ -1047,6 +1046,7 @@ class TextInputToolsTest {
                         PrivacyToolTestDoubles.passthroughGate(),
                         PrivacyToolTestDoubles.identitySubstitutor(),
                         targetResolver,
+                        { android.os.Build.VERSION_CODES.TIRAMISU },
                     )
 
                 assertThrows<McpToolException.ActionFailed> {
@@ -1118,6 +1118,7 @@ class TextInputToolsTest {
                 PrivacyToolTestDoubles.passthroughGate(),
                 PrivacyToolTestDoubles.identitySubstitutor(),
                 targetResolver,
+                { android.os.Build.VERSION_CODES.TIRAMISU },
             )
 
         private fun setupDefaultMocks(existingText: String = "existing") {
@@ -1417,6 +1418,7 @@ class TextInputToolsTest {
                 PrivacyToolTestDoubles.passthroughGate(),
                 PrivacyToolTestDoubles.identitySubstitutor(),
                 targetResolver,
+                { android.os.Build.VERSION_CODES.TIRAMISU },
             )
 
         private fun setupDefaultMocks(existingText: String = "Hello") {
@@ -1667,6 +1669,7 @@ class TextInputToolsTest {
                 PrivacyToolTestDoubles.passthroughGate(),
                 PrivacyToolTestDoubles.identitySubstitutor(),
                 targetResolver,
+                { android.os.Build.VERSION_CODES.TIRAMISU },
             )
 
         /** The target field holds [existingText] (see [FakeTextField]) and the click on it succeeds. */
@@ -1980,6 +1983,7 @@ class TextInputToolsTest {
                 mockNodeCache,
                 PrivacyToolTestDoubles.passthroughGate(),
                 targetResolver,
+                { android.os.Build.VERSION_CODES.TIRAMISU },
             )
 
         private val params = buildJsonObject { put("node_id", "node_edit") }
@@ -2312,6 +2316,7 @@ class TextInputToolsTest {
                 PrivacyToolTestDoubles.passthroughGate(),
                 PrivacyToolTestDoubles.identitySubstitutor(),
                 targetResolver,
+                { android.os.Build.VERSION_CODES.TIRAMISU },
             )
 
         private val clearTool =
@@ -2323,6 +2328,7 @@ class TextInputToolsTest {
                 mockNodeCache,
                 PrivacyToolTestDoubles.passthroughGate(),
                 targetResolver,
+                { android.os.Build.VERSION_CODES.TIRAMISU },
             )
 
         private val insertTool =
@@ -2335,6 +2341,7 @@ class TextInputToolsTest {
                 PrivacyToolTestDoubles.passthroughGate(),
                 PrivacyToolTestDoubles.identitySubstitutor(),
                 targetResolver,
+                { android.os.Build.VERSION_CODES.TIRAMISU },
             )
 
         private val replaceTool =
@@ -2347,6 +2354,7 @@ class TextInputToolsTest {
                 PrivacyToolTestDoubles.passthroughGate(),
                 PrivacyToolTestDoubles.identitySubstitutor(),
                 targetResolver,
+                { android.os.Build.VERSION_CODES.TIRAMISU },
             )
 
         /** [nodeId] takes input focus when clicked and holds [before] (see [FakeTextField]). */
@@ -2509,6 +2517,210 @@ class TextInputToolsTest {
                     readyField("node_a", before = "Field")
                     assertTrue(extractTextContent(execute(selectorWith("Field", args))).contains("node 'node_a'"), name)
                     clearMocks(mockActionExecutor, answers = false, childMocks = false)
+                }
+            }
+    }
+
+    @Nested
+    @DisplayName("API 30-32 ACTION_SET_TEXT fallback")
+    inner class Api30SetTextFallbackTests {
+        private val api30 = { android.os.Build.VERSION_CODES.R }
+        private val appendTool =
+            TypeAppendTextTool(
+                mockTreeParser,
+                mockActionExecutor,
+                mockAccessibilityServiceProvider,
+                mockTypeInputController,
+                mockNodeCache,
+                PrivacyToolTestDoubles.passthroughGate(),
+                PrivacyToolTestDoubles.identitySubstitutor(),
+                targetResolver,
+                api30,
+            )
+        private val insertTool =
+            TypeInsertTextTool(
+                mockTreeParser,
+                mockActionExecutor,
+                mockAccessibilityServiceProvider,
+                mockTypeInputController,
+                mockNodeCache,
+                PrivacyToolTestDoubles.passthroughGate(),
+                PrivacyToolTestDoubles.identitySubstitutor(),
+                targetResolver,
+                api30,
+            )
+        private val replaceTool =
+            TypeReplaceTextTool(
+                mockTreeParser,
+                mockActionExecutor,
+                mockAccessibilityServiceProvider,
+                mockTypeInputController,
+                mockNodeCache,
+                PrivacyToolTestDoubles.passthroughGate(),
+                PrivacyToolTestDoubles.identitySubstitutor(),
+                targetResolver,
+                api30,
+            )
+        private val clearTool =
+            TypeClearTextTool(
+                mockTreeParser,
+                mockActionExecutor,
+                mockAccessibilityServiceProvider,
+                mockTypeInputController,
+                mockNodeCache,
+                PrivacyToolTestDoubles.passthroughGate(),
+                targetResolver,
+                api30,
+            )
+
+        private fun setupFocusedNode(
+            initialText: String,
+            setTextResult: Boolean = true,
+        ): AccessibilityNodeInfo {
+            val fieldNode = mockk<AccessibilityNodeInfo>(relaxed = true)
+            every { fieldNode.isEditable } returns true
+            every { fieldNode.isPassword } returns false
+            var currentText = initialText
+            every { fieldNode.text } answers { currentText }
+            every { fieldNode.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, any()) } answers {
+                if (setTextResult) {
+                    val bundle = secondArg<Bundle>()
+                    currentText =
+                        bundle.getCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE)?.toString()
+                            ?: ""
+                }
+                setTextResult
+            }
+            every { mockRootNode.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) } returns fieldNode
+            readNodes["node_edit"] = CachedNode(fieldNode, 1, 0, "node_root")
+            return fieldNode
+        }
+
+        @Test
+        fun `append uses ACTION_SET_TEXT on API 30-32 without InputConnection`() =
+            runTest {
+                val fieldNode = setupFocusedNode("Hello")
+                val args =
+                    buildJsonObject {
+                        put("node_id", "node_edit")
+                        put("text", " World")
+                    }
+
+                val result = appendTool.execute(args)
+
+                assertFalse(result.isError == true)
+                assertTrue(extractTextContent(result).contains("Field content: Hello World"))
+                verify { fieldNode.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, any()) }
+                verify(exactly = 0) { mockTypeInputController.isReady() }
+                verify(exactly = 0) { mockTypeInputController.commitText(any(), any()) }
+            }
+
+        @Test
+        fun `insert uses ACTION_SET_TEXT at offset on API 30-32`() =
+            runTest {
+                val fieldNode = setupFocusedNode("HelloWorld")
+                val args =
+                    buildJsonObject {
+                        put("node_id", "node_edit")
+                        put("text", " ")
+                        put("offset", 5)
+                    }
+
+                val result = insertTool.execute(args)
+
+                assertFalse(result.isError == true)
+                assertTrue(extractTextContent(result).contains("Field content: Hello World"))
+                verify { fieldNode.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, any()) }
+            }
+
+        @Test
+        fun `insert throws InvalidParams when offset exceeds length on API 30-32`() =
+            runTest {
+                setupFocusedNode("Hi")
+                val args =
+                    buildJsonObject {
+                        put("node_id", "node_edit")
+                        put("text", "!")
+                        put("offset", 10)
+                    }
+
+                assertThrows<McpToolException.InvalidParams> {
+                    insertTool.execute(args)
+                }
+            }
+
+        @Test
+        fun `replace uses ACTION_SET_TEXT on API 30-32`() =
+            runTest {
+                val fieldNode = setupFocusedNode("Hello World")
+                val args =
+                    buildJsonObject {
+                        put("node_id", "node_edit")
+                        put("search", "World")
+                        put("new_text", "Android")
+                    }
+
+                val result = replaceTool.execute(args)
+
+                assertFalse(result.isError == true)
+                assertTrue(extractTextContent(result).contains("Field content: Hello Android"))
+                verify { fieldNode.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, any()) }
+            }
+
+        @Test
+        fun `replace throws NodeNotFound when search is missing on API 30-32`() =
+            runTest {
+                setupFocusedNode("Hello World")
+                val args =
+                    buildJsonObject {
+                        put("node_id", "node_edit")
+                        put("search", "Missing")
+                        put("new_text", "Android")
+                    }
+
+                assertThrows<McpToolException.NodeNotFound> {
+                    replaceTool.execute(args)
+                }
+            }
+
+        @Test
+        fun `clear uses ACTION_SET_TEXT on non-empty field on API 30-32`() =
+            runTest {
+                val fieldNode = setupFocusedNode("Hello")
+                val args = buildJsonObject { put("node_id", "node_edit") }
+
+                val result = clearTool.execute(args)
+
+                assertFalse(result.isError == true)
+                assertTrue(extractTextContent(result).contains("Text cleared from node 'node_edit'"))
+                verify { fieldNode.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, any()) }
+            }
+
+        @Test
+        fun `clear skips ACTION_SET_TEXT when already empty on API 30-32`() =
+            runTest {
+                val fieldNode = setupFocusedNode("")
+                val args = buildJsonObject { put("node_id", "node_edit") }
+
+                val result = clearTool.execute(args)
+
+                assertFalse(result.isError == true)
+                assertTrue(extractTextContent(result).contains("Text cleared from node 'node_edit'"))
+                verify(exactly = 0) { fieldNode.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, any()) }
+            }
+
+        @Test
+        fun `throws ActionFailed when ACTION_SET_TEXT returns false on API 30-32`() =
+            runTest {
+                setupFocusedNode("Hello", setTextResult = false)
+                val args =
+                    buildJsonObject {
+                        put("node_id", "node_edit")
+                        put("text", "!")
+                    }
+
+                assertThrows<McpToolException.ActionFailed> {
+                    appendTool.execute(args)
                 }
             }
     }

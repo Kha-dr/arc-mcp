@@ -1,7 +1,17 @@
 package com.danielealbano.androidremotecontrolmcp.services.accessibility
 
 import android.view.KeyEvent
-import android.view.inputmethod.SurroundingText
+
+/**
+ * Platform-independent representation of text surrounding the cursor,
+ * decoupling callers from `android.view.inputmethod.SurroundingText` (API 31+).
+ */
+data class SurroundingTextData(
+    val text: CharSequence,
+    val selectionStart: Int,
+    val selectionEnd: Int,
+    val offset: Int,
+)
 
 /**
  * Abstraction over AccessibilityInputConnection operations for natural text input.
@@ -75,7 +85,7 @@ interface TypeInputController {
         beforeLength: Int,
         afterLength: Int,
         flags: Int,
-    ): SurroundingText?
+    ): SurroundingTextData?
 
     /**
      * Performs a context menu action on the focused text field.

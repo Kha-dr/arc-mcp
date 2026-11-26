@@ -267,21 +267,47 @@ class PermissionUtilsTest {
         }
 
         @Test
-        fun `returns true when permission is granted`() {
+        fun `returns true when permission is granted on API 33+`() {
             every {
                 ContextCompat.checkSelfPermission(mockContext, Manifest.permission.POST_NOTIFICATIONS)
             } returns PackageManager.PERMISSION_GRANTED
 
-            assertTrue(PermissionUtils.isNotificationPermissionGranted(mockContext))
+            assertTrue(
+                PermissionUtils.isNotificationPermissionGranted(
+                    mockContext,
+                    sdkInt = android.os.Build.VERSION_CODES.TIRAMISU,
+                ),
+            )
         }
 
         @Test
-        fun `returns false when permission is denied`() {
+        fun `returns false when permission is denied on API 33+`() {
             every {
                 ContextCompat.checkSelfPermission(mockContext, Manifest.permission.POST_NOTIFICATIONS)
             } returns PackageManager.PERMISSION_DENIED
 
-            assertFalse(PermissionUtils.isNotificationPermissionGranted(mockContext))
+            assertFalse(
+                PermissionUtils.isNotificationPermissionGranted(
+                    mockContext,
+                    sdkInt = android.os.Build.VERSION_CODES.TIRAMISU,
+                ),
+            )
+        }
+
+        @Test
+        fun `returns true on API 32 and below without checking runtime permission`() {
+            assertTrue(
+                PermissionUtils.isNotificationPermissionGranted(
+                    mockContext,
+                    sdkInt = android.os.Build.VERSION_CODES.S_V2,
+                ),
+            )
+            assertTrue(
+                PermissionUtils.isNotificationPermissionGranted(
+                    mockContext,
+                    sdkInt = android.os.Build.VERSION_CODES.R,
+                ),
+            )
         }
     }
 

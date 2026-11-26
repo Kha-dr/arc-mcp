@@ -487,16 +487,18 @@ class MediaStoreFileOperationsImpl
          * selection (READ_MEDIA_VISUAL_USER_SELECTED). In both cases the app-side owner
          * filter must be dropped so provider-visible non-owned rows are returned.
          */
-        private fun hasNonOwnedReadAccess(collection: MediaCollection): Boolean =
-            collection.readMediaPermission?.let { permission ->
-                permissionChecker.hasPermission(permission) ||
-                    (
+        private fun hasNonOwnedReadAccess(collection: MediaCollection): Boolean {
+            val sdkInt = android.os.Build.VERSION.SDK_INT
+            val permission = collection.effectiveReadPermission(sdkInt) ?: return false
+            return permissionChecker.hasPermission(permission) ||
+                (
+                    sdkInt >= android.os.Build.VERSION_CODES.TIRAMISU &&
                         collection.isVisual &&
-                            permissionChecker.hasPermission(
-                                android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
-                            )
-                    )
-            } == true
+                        permissionChecker.hasPermission(
+                            android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
+                        )
+                )
+        }
 
         private fun selectCollectionForMimeType(
             builtin: BuiltinStorageLocation,

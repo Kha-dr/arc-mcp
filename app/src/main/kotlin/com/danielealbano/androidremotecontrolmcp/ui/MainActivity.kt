@@ -114,10 +114,12 @@ class MainActivity : ComponentActivity() {
     // for server status, which is collected in MainViewModel via viewModelScope.
 
     /**
-     * Requests the POST_NOTIFICATIONS runtime permission.
+     * Requests the POST_NOTIFICATIONS runtime permission (Android 13+).
      */
     private fun requestNotificationPermission() {
-        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     /**

@@ -248,18 +248,19 @@ class StorageLocationProviderImpl
         }
 
         private fun buildBuiltinDisplayName(entry: BuiltinStorageLocation): String {
-            val permissioned = entry.collections.filter { it.readMediaPermission != null }
+            val sdkInt = android.os.Build.VERSION.SDK_INT
+            val permissioned = entry.collections.filter { it.effectiveReadPermission(sdkInt) != null }
             if (permissioned.isEmpty()) return "${entry.displayBaseName} - Only owned files"
             val granted =
                 permissioned.filter { collection ->
-                    collection.readMediaPermission?.let(permissionChecker::hasPermission) == true
+                    collection.effectiveReadPermission(sdkInt)?.let(permissionChecker::hasPermission) == true
                 }
             return when {
                 granted.size == permissioned.size -> {
                     "${entry.displayBaseName} - All files"
                 }
 
-                hasPartialVisualAccess(entry) -> {
+                hasPartialVisualAccess(entry, sdkInt) -> {
                     "${entry.displayBaseName} - Selected files only"
                 }
 
@@ -276,22 +277,27 @@ class StorageLocationProviderImpl
         }
 
         private fun computeAccessLevel(entry: BuiltinStorageLocation): BuiltinAccessLevel {
-            val permissioned = entry.collections.filter { it.readMediaPermission != null }
+            val sdkInt = android.os.Build.VERSION.SDK_INT
+            val permissioned = entry.collections.filter { it.effectiveReadPermission(sdkInt) != null }
             if (permissioned.isEmpty()) return BuiltinAccessLevel.OWNED_ONLY
             val granted =
                 permissioned.filter { collection ->
-                    collection.readMediaPermission?.let(permissionChecker::hasPermission) == true
+                    collection.effectiveReadPermission(sdkInt)?.let(permissionChecker::hasPermission) == true
                 }
             return when {
                 granted.size == permissioned.size -> BuiltinAccessLevel.FULL
-                hasPartialVisualAccess(entry) -> BuiltinAccessLevel.PARTIAL
+                hasPartialVisualAccess(entry, sdkInt) -> BuiltinAccessLevel.PARTIAL
                 granted.isEmpty() -> BuiltinAccessLevel.OWNED_ONLY
                 else -> BuiltinAccessLevel.PARTIAL
             }
         }
 
-        private fun hasPartialVisualAccess(entry: BuiltinStorageLocation): Boolean =
-            entry.collections.any { it.isVisual } &&
+        private fun hasPartialVisualAccess(
+            entry: BuiltinStorageLocation,
+            sdkInt: Int = android.os.Build.VERSION.SDK_INT,
+        ): Boolean =
+            sdkInt >= android.os.Build.VERSION_CODES.TIRAMISU &&
+                entry.collections.any { it.isVisual } &&
                 permissionChecker.hasPermission(
                     android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
                 )

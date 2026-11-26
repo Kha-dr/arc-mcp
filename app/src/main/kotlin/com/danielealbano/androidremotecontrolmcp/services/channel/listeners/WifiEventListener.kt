@@ -1,14 +1,18 @@
 package com.danielealbano.androidremotecontrolmcp.services.channel.listeners
 
+import android.Manifest
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.wifi.WifiManager
+import android.os.Build
+import androidx.core.content.ContextCompat
 import com.danielealbano.androidremotecontrolmcp.data.model.ChannelEventFactory
 import com.danielealbano.androidremotecontrolmcp.data.model.WifiChannelConfig
 import com.danielealbano.androidremotecontrolmcp.services.channel.EventDispatcher
@@ -133,18 +137,20 @@ class WifiEventListener(
         currentConfig = config
     }
 
+    private fun hasWifiScanPermission(context: Context): Boolean =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED ||
+            (
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.NEARBY_WIFI_DEVICES) ==
+                    PackageManager.PERMISSION_GRANTED
+            )
+
     @Suppress("DEPRECATION") // ScanResult.SSID deprecated API 33; getWifiSsid() returns WifiSsid
     // object not directly comparable to String. No non-deprecated String SSID accessor exists.
     private fun handleScanResults() {
+        val results = readScanResultsOrNull() ?: return
         val cfg = currentConfig
-        val results =
-            try {
-                wifiManager?.scanResults ?: return
-            } catch (e: SecurityException) {
-                // ACCESS_FINE_LOCATION / NEARBY_WIFI_DEVICES may have been revoked at runtime.
-                android.util.Log.w(TAG, "Wi-Fi scan results unavailable (permission denied)", e)
-                return
-            }
         val currentSsids =
             results
                 .mapNotNull { it.SSID }
@@ -172,6 +178,21 @@ class WifiEventListener(
 
         previouslySeen.clear()
         previouslySeen.addAll(currentSsids)
+    }
+
+    private fun readScanResultsOrNull(): List<android.net.wifi.ScanResult>? {
+        val ctx = appContext
+        return if (ctx == null || !hasWifiScanPermission(ctx)) {
+            null
+        } else {
+            try {
+                wifiManager?.scanResults
+            } catch (e: SecurityException) {
+                // ACCESS_FINE_LOCATION / NEARBY_WIFI_DEVICES may have been revoked at runtime.
+                android.util.Log.w(TAG, "Wi-Fi scan results unavailable (permission denied)", e)
+                null
+            }
+        }
     }
 
     companion object {

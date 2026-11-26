@@ -746,14 +746,20 @@ private fun BuiltinStorageLocationRow(
 }
 
 /** Permissions to request for a builtin location's grant button. */
-internal fun builtinRequestPermissions(builtin: BuiltinStorageLocation?): List<String> {
+internal fun builtinRequestPermissions(
+    builtin: BuiltinStorageLocation?,
+    sdkInt: Int = android.os.Build.VERSION.SDK_INT,
+): List<String> {
     val readMediaPermissions =
         builtin
             ?.collections
-            ?.mapNotNull { it.readMediaPermission }
+            ?.mapNotNull { it.effectiveReadPermission(sdkInt) }
             ?.distinct()
             .orEmpty()
-    return if (builtin?.collections?.any { it.isVisual } == true) {
+    return if (
+        sdkInt >= android.os.Build.VERSION_CODES.TIRAMISU &&
+        builtin?.collections?.any { it.isVisual } == true
+    ) {
         readMediaPermissions + android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
     } else {
         readMediaPermissions

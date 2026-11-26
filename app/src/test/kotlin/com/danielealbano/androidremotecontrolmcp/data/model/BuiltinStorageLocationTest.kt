@@ -150,6 +150,28 @@ class BuiltinStorageLocationTest {
             assertFalse(BuiltinStorageLocation.MUSIC.collections[0].isVisual)
             assertFalse(BuiltinStorageLocation.DOWNLOADS.collections[0].isVisual)
         }
+
+        @Test
+        fun `effectiveReadPermission returns READ_MEDIA on API 33+ and READ_EXTERNAL_STORAGE on API 30-32`() {
+            val images = BuiltinStorageLocation.PICTURES.collections[0]
+            assertEquals(
+                android.Manifest.permission.READ_MEDIA_IMAGES,
+                images.effectiveReadPermission(android.os.Build.VERSION_CODES.TIRAMISU),
+            )
+            assertEquals(
+                android.Manifest.permission.READ_EXTERNAL_STORAGE,
+                images.effectiveReadPermission(android.os.Build.VERSION_CODES.R),
+            )
+            assertEquals(
+                android.Manifest.permission.READ_EXTERNAL_STORAGE,
+                images.effectiveReadPermission(android.os.Build.VERSION_CODES.S_V2),
+            )
+            assertNull(
+                BuiltinStorageLocation.DOWNLOADS.collections[0].effectiveReadPermission(
+                    android.os.Build.VERSION_CODES.R,
+                ),
+            )
+        }
     }
 
     @Nested

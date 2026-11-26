@@ -1,8 +1,10 @@
 package com.danielealbano.androidremotecontrolmcp.services.accessibility
 
+import android.accessibilityservice.AccessibilityInputConnection
+import android.os.Build
 import android.text.InputType
 import android.view.KeyEvent
-import android.view.inputmethod.SurroundingText
+import androidx.annotation.RequiresApi
 import javax.inject.Inject
 
 /**
@@ -30,61 +32,78 @@ import javax.inject.Inject
 class TypeInputControllerImpl
     @Inject
     constructor() : TypeInputController {
+        @RequiresApi(Build.VERSION_CODES.TIRAMISU)
         private fun getInputConnection() = McpAccessibilityService.inputMethodInstance?.getCurrentInputConnection()
 
+        private inline fun withInputConnection(block: (AccessibilityInputConnection) -> Unit): Boolean {
+            val ic =
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    getInputConnection()
+                } else {
+                    null
+                }
+            return if (ic != null) {
+                block(ic)
+                true
+            } else {
+                false
+            }
+        }
+
         override fun isReady(): Boolean =
-            McpAccessibilityService.inputMethodInstance?.getCurrentInputStarted() == true &&
-                getInputConnection() != null
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                McpAccessibilityService.inputMethodInstance?.getCurrentInputStarted() == true &&
+                    getInputConnection() != null
+            } else {
+                false
+            }
 
         override fun commitText(
             text: CharSequence,
             newCursorPosition: Int,
-        ): Boolean {
-            val ic = getInputConnection() ?: return false
-            ic.commitText(text, newCursorPosition, null)
-            return true
-        }
+        ): Boolean = withInputConnection { it.commitText(text, newCursorPosition, null) }
 
         override fun setSelection(
             start: Int,
             end: Int,
-        ): Boolean {
-            val ic = getInputConnection() ?: return false
-            ic.setSelection(start, end)
-            return true
-        }
+        ): Boolean = withInputConnection { it.setSelection(start, end) }
 
         override fun getSurroundingText(
             beforeLength: Int,
             afterLength: Int,
             flags: Int,
-        ): SurroundingText? = getInputConnection()?.getSurroundingText(beforeLength, afterLength, flags)
-
-        override fun performContextMenuAction(id: Int): Boolean {
-            val ic = getInputConnection() ?: return false
-            ic.performContextMenuAction(id)
-            return true
+        ): SurroundingTextData? {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
+            return getInputConnection()
+                ?.getSurroundingText(beforeLength, afterLength, flags)
+                ?.let { surrounding ->
+                    SurroundingTextData(
+                        text = surrounding.text,
+                        selectionStart = surrounding.selectionStart,
+                        selectionEnd = surrounding.selectionEnd,
+                        offset = surrounding.offset,
+                    )
+                }
         }
 
-        override fun sendKeyEvent(event: KeyEvent): Boolean {
-            val ic = getInputConnection() ?: return false
-            ic.sendKeyEvent(event)
-            return true
-        }
+        override fun performContextMenuAction(id: Int): Boolean =
+            withInputConnection {
+                it.performContextMenuAction(id)
+            }
+
+        override fun sendKeyEvent(event: KeyEvent): Boolean = withInputConnection { it.sendKeyEvent(event) }
 
         override fun deleteSurroundingText(
             beforeLength: Int,
             afterLength: Int,
-        ): Boolean {
-            val ic = getInputConnection() ?: return false
-            ic.deleteSurroundingText(beforeLength, afterLength)
-            return true
-        }
+        ): Boolean = withInputConnection { it.deleteSurroundingText(beforeLength, afterLength) }
 
-        override fun isPasswordInput(): Boolean =
-            McpAccessibilityService.inputMethodInstance
+        override fun isPasswordInput(): Boolean {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
+            return McpAccessibilityService.inputMethodInstance
                 ?.currentInputEditorInfo
                 ?.let { isPasswordInputType(it.inputType) } == true
+        }
     }
 
 /** Whether [inputType] (an `EditorInfo.inputType`) is a text or number password input. */

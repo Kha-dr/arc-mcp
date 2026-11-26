@@ -12,9 +12,9 @@ import org.junit.jupiter.api.Test
 @DisplayName("StorageSettings helpers")
 class StorageSettingsHelpersTest {
     @Test
-    fun `request permissions include user selected for visual locations`() {
+    fun `request permissions include user selected for visual locations on API 33+`() {
         for (entry in listOf(BuiltinStorageLocation.PICTURES, BuiltinStorageLocation.DCIM)) {
-            val permissions = builtinRequestPermissions(entry)
+            val permissions = builtinRequestPermissions(entry, sdkInt = android.os.Build.VERSION_CODES.TIRAMISU)
             assertTrue(permissions.contains(android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED))
             assertTrue(permissions.contains(android.Manifest.permission.READ_MEDIA_IMAGES))
             assertTrue(permissions.contains(android.Manifest.permission.READ_MEDIA_VIDEO))
@@ -22,13 +22,41 @@ class StorageSettingsHelpersTest {
     }
 
     @Test
-    fun `request permissions exclude user selected for non-visual locations`() {
+    fun `request permissions exclude user selected for non-visual locations on API 33+`() {
         assertEquals(
             listOf(android.Manifest.permission.READ_MEDIA_AUDIO),
-            builtinRequestPermissions(BuiltinStorageLocation.MUSIC),
+            builtinRequestPermissions(BuiltinStorageLocation.MUSIC, sdkInt = android.os.Build.VERSION_CODES.TIRAMISU),
         )
-        assertTrue(builtinRequestPermissions(BuiltinStorageLocation.DOWNLOADS).isEmpty())
-        assertTrue(builtinRequestPermissions(null).isEmpty())
+        assertTrue(
+            builtinRequestPermissions(
+                BuiltinStorageLocation.DOWNLOADS,
+                sdkInt = android.os.Build.VERSION_CODES.TIRAMISU,
+            ).isEmpty(),
+        )
+        assertTrue(builtinRequestPermissions(null, sdkInt = android.os.Build.VERSION_CODES.TIRAMISU).isEmpty())
+    }
+
+    @Test
+    fun `request permissions fall back to READ_EXTERNAL_STORAGE on API 30-32`() {
+        for (entry in listOf(
+            BuiltinStorageLocation.PICTURES,
+            BuiltinStorageLocation.DCIM,
+            BuiltinStorageLocation.MOVIES,
+            BuiltinStorageLocation.MUSIC,
+            BuiltinStorageLocation.RECORDINGS,
+        )) {
+            assertEquals(
+                listOf(android.Manifest.permission.READ_EXTERNAL_STORAGE),
+                builtinRequestPermissions(entry, sdkInt = android.os.Build.VERSION_CODES.R),
+            )
+        }
+        assertTrue(
+            builtinRequestPermissions(
+                BuiltinStorageLocation.DOWNLOADS,
+                sdkInt = android.os.Build.VERSION_CODES.R,
+            ).isEmpty(),
+        )
+        assertTrue(builtinRequestPermissions(null, sdkInt = android.os.Build.VERSION_CODES.R).isEmpty())
     }
 
     @Test
