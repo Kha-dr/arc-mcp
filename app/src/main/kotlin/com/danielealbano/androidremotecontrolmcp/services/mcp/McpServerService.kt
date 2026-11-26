@@ -295,10 +295,9 @@ class McpServerService : Service() {
             )
 
             // Start tunnel if remote access is enabled. Cloudflare/ngrok forward to http://localhost:<tunnel local
-            // port>, served by the main listener or by the server's own plain HTTP loopback listener; the free E2E
-            // tunnel has its own TLS listener.
+            // port>, served by the main listener or by the server's own plain HTTP loopback listener.
             try {
-                tunnelManager.start(config, requireNotNull(mcpServer))
+                tunnelManager.start(config)
             } catch (e: Exception) {
                 currentCoroutineContext().ensureActive()
                 Log.w(TAG, "Failed to start tunnel (server continues without tunnel)", e)

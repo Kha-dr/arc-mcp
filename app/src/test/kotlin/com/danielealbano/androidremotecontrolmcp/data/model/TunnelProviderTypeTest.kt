@@ -8,16 +8,8 @@ import org.junit.jupiter.api.Test
 @DisplayName("TunnelProviderType")
 class TunnelProviderTypeTest {
     @Test
-    fun `ARC_TUNNEL is the first entry`() {
-        assertEquals(TunnelProviderType.ARC_TUNNEL, TunnelProviderType.entries.first())
-    }
-
-    @Test
-    fun `fromAdbValue resolves the hyphenated value`() {
-        assertEquals(
-            TunnelProviderType.ARC_TUNNEL,
-            TunnelProviderType.fromAdbValue("android-remote-control-mcp-tunneld"),
-        )
+    fun `CLOUDFLARE is the first entry`() {
+        assertEquals(TunnelProviderType.CLOUDFLARE, TunnelProviderType.entries.first())
     }
 
     @Test
@@ -27,8 +19,9 @@ class TunnelProviderTypeTest {
     }
 
     @Test
-    fun `fromAdbValue rejects enum name ARC_TUNNEL and unknown values`() {
-        assertNull(TunnelProviderType.fromAdbValue("ARC_TUNNEL"))
+    fun `fromAdbValue rejects unknown values`() {
+        assertNull(TunnelProviderType.fromAdbValue("UNKNOWN"))
+        assertNull(TunnelProviderType.fromAdbValue("cloudflare"))
         assertNull(TunnelProviderType.fromAdbValue("x"))
     }
 }

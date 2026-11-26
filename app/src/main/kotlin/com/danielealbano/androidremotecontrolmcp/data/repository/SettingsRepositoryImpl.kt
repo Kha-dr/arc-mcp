@@ -63,7 +63,6 @@ private val NGROK_DOMAIN_KEY = stringPreferencesKey("ngrok_domain")
 private val CLOUDFLARE_TUNNEL_MODE_KEY = stringPreferencesKey("cloudflare_tunnel_mode")
 private val CLOUDFLARE_TUNNEL_TOKEN_KEY = stringPreferencesKey("cloudflare_tunnel_token")
 private val CLOUDFLARE_TUNNEL_EXTRA_ARGS_KEY = stringPreferencesKey("cloudflare_tunnel_extra_args")
-private val TUNNEL_PROVIDER_MIGRATED_KEY = booleanPreferencesKey("tunnel_provider_migrated")
 private val FILE_SIZE_LIMIT_KEY = intPreferencesKey("file_size_limit_mb")
 private val DOWNLOAD_TIMEOUT_KEY = intPreferencesKey("download_timeout_seconds")
 private val DEVICE_SLUG_KEY = stringPreferencesKey("device_slug")
@@ -104,7 +103,7 @@ private fun mapPreferencesToServerConfig(prefs: Preferences): ServerConfig {
     val bindingAddressName = prefs[BINDING_ADDRESS_KEY] ?: BindingAddress.LOCALHOST.name
     val certificateSourceName = prefs[CERTIFICATE_SOURCE_KEY] ?: CertificateSource.AUTO_GENERATED.name
 
-    val tunnelProviderName = prefs[TUNNEL_PROVIDER_KEY] ?: TunnelProviderType.ARC_TUNNEL.name
+    val tunnelProviderName = prefs[TUNNEL_PROVIDER_KEY] ?: TunnelProviderType.CLOUDFLARE.name
     val cloudflareTunnelModeName =
         prefs[CLOUDFLARE_TUNNEL_MODE_KEY] ?: CloudflareTunnelMode.FREE.name
 
@@ -129,7 +128,7 @@ private fun mapPreferencesToServerConfig(prefs: Preferences): ServerConfig {
         tunnelEnabled = prefs[TUNNEL_ENABLED_KEY] ?: false,
         tunnelProvider =
             TunnelProviderType.entries.firstOrNull { it.name == tunnelProviderName }
-                ?: TunnelProviderType.ARC_TUNNEL,
+                ?: TunnelProviderType.CLOUDFLARE,
         ngrokAuthtoken = prefs[NGROK_AUTHTOKEN_KEY] ?: "",
         ngrokDomain = prefs[NGROK_DOMAIN_KEY] ?: "",
         cloudflareTunnelMode =
@@ -137,11 +136,6 @@ private fun mapPreferencesToServerConfig(prefs: Preferences): ServerConfig {
                 ?: CloudflareTunnelMode.FREE,
         cloudflareTunnelToken = prefs[CLOUDFLARE_TUNNEL_TOKEN_KEY] ?: "",
         cloudflareTunnelExtraArgs = prefs[CLOUDFLARE_TUNNEL_EXTRA_ARGS_KEY] ?: "",
-        arcTunnelBaseAddress = prefs[ARC_TUNNEL_BASE_ADDRESS_KEY] ?: ServerConfig.DEFAULT_ARC_TUNNEL_BASE_ADDRESS,
-        arcTunnelCtCheckEnabled = prefs[ARC_TUNNEL_CT_CHECK_ENABLED_KEY] ?: true,
-        arcTunnelStatusCheckEnabled = prefs[ARC_TUNNEL_STATUS_CHECK_ENABLED_KEY] ?: true,
-        arcTunnelEdgeOverride = prefs[ARC_TUNNEL_EDGE_OVERRIDE_KEY] ?: "",
-        arcTunnelTrustedCaPem = prefs[ARC_TUNNEL_TRUSTED_CA_PEM_KEY] ?: "",
         fileSizeLimitMb = prefs[FILE_SIZE_LIMIT_KEY] ?: ServerConfig.DEFAULT_FILE_SIZE_LIMIT_MB,
         allowHttpDownloads = prefs[ALLOW_HTTP_DOWNLOADS_KEY] ?: false,
         allowUnverifiedHttpsCerts = prefs[ALLOW_UNVERIFIED_HTTPS_KEY] ?: false,
@@ -165,19 +159,6 @@ private fun mapPreferencesToServerConfig(prefs: Preferences): ServerConfig {
  */
 private fun generateTokenString(): String = UUID.randomUUID().toString()
 
-/**
- * One-time tunnel-provider migration: an install that ever wrote a tunnel setting without choosing a
- * provider was using the old default (Cloudflare) and keeps it; a fresh install (no tunnel key at all)
- * gets the new default, the free E2E tunnel.
- */
-private fun migrateTunnelProvider(prefs: MutablePreferences) {
-    if (prefs[TUNNEL_PROVIDER_MIGRATED_KEY] == true) return
-    if (tunnelSettingKeys().any { prefs.contains(it) } && prefs[TUNNEL_PROVIDER_KEY] == null) {
-        prefs[TUNNEL_PROVIDER_KEY] = TunnelProviderType.CLOUDFLARE.name
-    }
-    prefs[TUNNEL_PROVIDER_MIGRATED_KEY] = true
-}
-
 /** The tunnel settings other than the provider. */
 private fun tunnelSettingKeys(): List<Preferences.Key<*>> =
     listOf(
@@ -191,12 +172,13 @@ private fun tunnelSettingKeys(): List<Preferences.Key<*>> =
 
 /**
  * Whether [prefs] were saved with HTTPS on and a Cloudflare/ngrok tunnel enabled on Localhost or Network: the tunnel
- * never ran, as it could not while the server served HTTPS. Read after [migrateTunnelProvider].
+ * never ran, as it could not while the server served HTTPS.
  */
 private fun httpsKeptTunnelOff(prefs: Preferences): Boolean =
     prefs[HTTPS_ENABLED_KEY] == true &&
         prefs[TUNNEL_ENABLED_KEY] == true &&
-        prefs[TUNNEL_PROVIDER_KEY] in setOf(TunnelProviderType.CLOUDFLARE.name, TunnelProviderType.NGROK.name) &&
+        (prefs[TUNNEL_PROVIDER_KEY] ?: TunnelProviderType.CLOUDFLARE.name) in
+        setOf(TunnelProviderType.CLOUDFLARE.name, TunnelProviderType.NGROK.name) &&
         prefs[BINDING_ADDRESS_KEY] != BindingAddress.SPECIFIC.name
 
 /**
@@ -308,12 +290,10 @@ class SettingsRepositoryImpl
         private val dataStore: DataStore<Preferences>,
         private val settingsChangeLogger: SettingsChangeLogger,
         eventChannelSettings: EventChannelSettings,
-        arcTunnelSettings: ArcTunnelSettings,
         downloadSettings: DownloadSettings,
         shellSettings: ShellSettings,
     ) : SettingsRepository,
         EventChannelSettings by eventChannelSettings,
-        ArcTunnelSettings by arcTunnelSettings,
         DownloadSettings by downloadSettings,
         ShellSettings by shellSettings {
         override val serverConfig: Flow<ServerConfig> =
@@ -343,7 +323,6 @@ class SettingsRepositoryImpl
                     }
                     prefs[BEARER_TOKEN_INITIALIZED_KEY] = true
                 }
-                migrateTunnelProvider(prefs)
                 initTunnelLocalPort(prefs, existingInstall)
             }
         }
@@ -541,7 +520,7 @@ class SettingsRepositoryImpl
                 TUNNEL_PROVIDER_KEY,
                 "tunnel_provider",
                 provider.name,
-                TunnelProviderType.ARC_TUNNEL.name,
+                TunnelProviderType.CLOUDFLARE.name,
             ) { o, n ->
                 "Tunnel provider changed $o → $n"
             }

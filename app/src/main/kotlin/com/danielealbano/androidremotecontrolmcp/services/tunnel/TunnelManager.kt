@@ -5,7 +5,6 @@ import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelStatus
 import com.danielealbano.androidremotecontrolmcp.data.repository.ServerLogRepository
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -32,7 +31,6 @@ class TunnelManager
     constructor(
         private val cloudflareTunnelProviderFactory: Provider<CloudflareTunnelProvider>,
         private val ngrokTunnelProviderFactory: Provider<NgrokTunnelProvider>,
-        private val arcTunnelProviderFactory: Provider<ArcTunnelProvider>,
         private val serverLogRepository: ServerLogRepository,
     ) {
         private val _tunnelStatus = MutableStateFlow<TunnelStatus>(TunnelStatus.Disconnected)
@@ -44,19 +42,14 @@ class TunnelManager
         private var statusRelayJob: Job? = null
 
         /**
-         * Starts the tunnel of [config], the configuration the server started with (its listeners follow it too):
-         * Cloudflare and ngrok forward to its tunnel local port, the free E2E tunnel serves through [listenerHost].
+         * Starts the tunnel of [config], forwarding to its tunnel local port.
          */
-        suspend fun start(
-            config: ServerConfig,
-            listenerHost: TunnelListenerHost,
-        ) {
+        suspend fun start(config: ServerConfig) {
             mutex.withLock {
                 if (!config.tunnelEnabled) return
 
                 val provider =
                     when (config.tunnelProvider) {
-                        TunnelProviderType.ARC_TUNNEL -> arcTunnelProviderFactory.get().also { it.bind(listenerHost) }
                         TunnelProviderType.CLOUDFLARE -> cloudflareTunnelProviderFactory.get()
                         TunnelProviderType.NGROK -> ngrokTunnelProviderFactory.get()
                     }

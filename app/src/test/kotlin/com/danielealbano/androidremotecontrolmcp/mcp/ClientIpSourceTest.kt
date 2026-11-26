@@ -184,7 +184,6 @@ class ClientIpSourceTest {
 
         assertEquals(ClientIpSource.CLOUDFLARE, of(TunnelProviderType.CLOUDFLARE))
         assertEquals(ClientIpSource.NGROK, of(TunnelProviderType.NGROK))
-        assertEquals(ClientIpSource.SOCKET_PEER, of(TunnelProviderType.ARC_TUNNEL))
     }
 
     private companion object {

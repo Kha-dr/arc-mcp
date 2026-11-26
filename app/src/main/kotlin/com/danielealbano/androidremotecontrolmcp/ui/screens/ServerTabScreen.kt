@@ -9,7 +9,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.danielealbano.androidremotecontrolmcp.ui.navigation.ServerRoute
-import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.ArcTunnelViewModel
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.MainViewModel
 
 @Composable
@@ -20,7 +19,6 @@ fun ServerTabScreen(
     onOpenPrivacySettings: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MainViewModel = hiltViewModel(),
-    arcTunnelViewModel: ArcTunnelViewModel = hiltViewModel(),
 ) {
     val navController = rememberNavController()
     NavHost(
@@ -36,7 +34,6 @@ fun ServerTabScreen(
                 onNavigateToTunnelSettings = onNavigateToTunnelSettings,
                 onOpenPrivacySettings = onOpenPrivacySettings,
                 viewModel = viewModel,
-                arcTunnelViewModel = arcTunnelViewModel,
             )
         }
         composable(ServerRoute.Logs.route) {

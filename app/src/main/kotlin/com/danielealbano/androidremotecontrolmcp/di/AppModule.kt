@@ -4,8 +4,6 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
-import com.danielealbano.androidremotecontrolmcp.data.repository.ArcTunnelSettings
-import com.danielealbano.androidremotecontrolmcp.data.repository.ArcTunnelSettingsImpl
 import com.danielealbano.androidremotecontrolmcp.data.repository.DownloadSettings
 import com.danielealbano.androidremotecontrolmcp.data.repository.DownloadSettingsImpl
 import com.danielealbano.androidremotecontrolmcp.data.repository.EventChannelSettings
@@ -75,18 +73,6 @@ import com.danielealbano.androidremotecontrolmcp.services.storage.StorageLocatio
 import com.danielealbano.androidremotecontrolmcp.services.storage.StorageLocationProviderImpl
 import com.danielealbano.androidremotecontrolmcp.services.tunnel.AndroidCloudflareBinaryResolver
 import com.danielealbano.androidremotecontrolmcp.services.tunnel.CloudflaredBinaryResolver
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.AndroidArcTunnelKeyStore
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelCtAlerts
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelCtAlertsImpl
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelEnrollment
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelEnrollmentImpl
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelKeyStore
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelRenewals
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelRenewalsImpl
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelServiceAlerts
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelServiceAlertsImpl
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelServiceStatus
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelServiceStatusImpl
 import com.danielealbano.androidremotecontrolmcp.services.update.AppVersionProvider
 import com.danielealbano.androidremotecontrolmcp.services.update.BuildConfigAppVersionProvider
 import com.danielealbano.androidremotecontrolmcp.services.update.GithubReleaseChecker
@@ -179,11 +165,6 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindEventChannelSettings(impl: EventChannelSettingsImpl): EventChannelSettings
-
-    /** Binds the free E2E tunnel settings slice delegated to by [SettingsRepositoryImpl]. */
-    @Binds
-    @Singleton
-    abstract fun bindArcTunnelSettings(impl: ArcTunnelSettingsImpl): ArcTunnelSettings
 
     @Binds
     @Singleton
@@ -336,32 +317,4 @@ abstract class ServiceModule {
     @Binds
     @Singleton
     abstract fun bindUpdateNotifier(impl: UpdateNotifierImpl): UpdateNotifier
-
-    /** Binds the AndroidKeyStore-backed key store of the free E2E tunnel client. */
-    @Binds
-    @Singleton
-    abstract fun bindArcTunnelKeyStore(impl: AndroidArcTunnelKeyStore): ArcTunnelKeyStore
-
-    /** Binds the free E2E tunnel enrollment service. */
-    @Binds
-    @Singleton
-    abstract fun bindArcTunnelEnrollment(impl: ArcTunnelEnrollmentImpl): ArcTunnelEnrollment
-
-    /** Binds the certificate renewals of the free E2E tunnel. */
-    @Binds
-    @Singleton
-    abstract fun bindArcTunnelRenewals(impl: ArcTunnelRenewalsImpl): ArcTunnelRenewals
-
-    /** Binds the Certificate Transparency alert state of the free E2E tunnel. */
-    @Binds
-    @Singleton
-    abstract fun bindArcTunnelCtAlerts(impl: ArcTunnelCtAlertsImpl): ArcTunnelCtAlerts
-
-    @Binds
-    @Singleton
-    abstract fun bindArcTunnelServiceStatus(impl: ArcTunnelServiceStatusImpl): ArcTunnelServiceStatus
-
-    @Binds
-    @Singleton
-    abstract fun bindArcTunnelServiceAlerts(impl: ArcTunnelServiceAlertsImpl): ArcTunnelServiceAlerts
 }

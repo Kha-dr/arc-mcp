@@ -4,9 +4,7 @@ package com.danielealbano.androidremotecontrolmcp.ui.screens
 
 import android.content.ClipData
 import android.content.Intent
-import android.net.Uri
 import android.widget.Toast
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -50,10 +48,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
-import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelCtAlert
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelServiceProblem
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelStatusPage
 import com.danielealbano.androidremotecontrolmcp.ui.ApprovalActivity
 import com.danielealbano.androidremotecontrolmcp.ui.components.BatteryOptimizationCard
 import com.danielealbano.androidremotecontrolmcp.ui.components.CalloutCard
@@ -62,8 +56,6 @@ import com.danielealbano.androidremotecontrolmcp.ui.components.PrivacyModeCard
 import com.danielealbano.androidremotecontrolmcp.ui.components.ServerLogsSection
 import com.danielealbano.androidremotecontrolmcp.ui.components.ServerStatusCard
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarTitle
-import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.ArcTunnelRenewalViewModel
-import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.ArcTunnelViewModel
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.ChannelViewModel
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.LogsViewModel
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.MainViewModel
@@ -83,8 +75,6 @@ fun ServerScreen(
     viewModel: MainViewModel = hiltViewModel(),
     channelViewModel: ChannelViewModel = hiltViewModel(),
     privacyViewModel: PrivacyViewModel = hiltViewModel(),
-    arcTunnelViewModel: ArcTunnelViewModel = hiltViewModel(),
-    arcTunnelRenewalViewModel: ArcTunnelRenewalViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
@@ -106,9 +96,6 @@ fun ServerScreen(
     val channelConfig by channelViewModel.eventChannelConfig.collectAsStateWithLifecycle()
     val channelStatus by channelViewModel.channelConnectionStatus.collectAsStateWithLifecycle()
     val channelEnabled by channelViewModel.channelEnabled.collectAsStateWithLifecycle()
-    val ctAlert by arcTunnelViewModel.ctAlert.collectAsStateWithLifecycle()
-    val tunnelServiceProblem by arcTunnelViewModel.serviceProblem.collectAsStateWithLifecycle()
-    val renewal by arcTunnelRenewalViewModel.renewal.collectAsStateWithLifecycle()
 
     val deviceIp = remember(context) { NetworkUtils.getDeviceIpAddress(context) }
     val copiedToClipboardMessage = stringResource(R.string.copied_to_clipboard)
@@ -151,29 +138,14 @@ fun ServerScreen(
                 Spacer(Modifier.height(16.dp))
             }
 
-            ArcTunnelServiceProblemCard(tunnelServiceProblem)
-
-            ArcTunnelCtAlertCard(
-                alert = ctAlert,
-                onChangeName = onNavigateToTunnelSettings,
-                onDismiss = { arcTunnelViewModel.dismissCtAlert() },
-            )
-
             if (serverConfig.bindingAddress == BindingAddress.LOCALHOST && !serverConfig.tunnelEnabled) {
                 NetworkAccessSuggestionCard(
                     enabled = serverStatus is ServerStatus.Stopped,
-                    onEnableFreeTunnel = {
-                        arcTunnelViewModel.enableFreeTunnel()
-                        onNavigateToTunnelSettings()
-                    },
                     onEnableWifi = {
                         viewModel.updateBindingAddress(BindingAddress.NETWORK)
                         onNavigateToNetworkSettings()
                     },
-                    onOtherTunnels = {
-                        viewModel.updateTunnelProvider(TunnelProviderType.CLOUDFLARE)
-                        onNavigateToTunnelSettings()
-                    },
+                    onEnableTunnel = onNavigateToTunnelSettings,
                 )
                 Spacer(Modifier.height(16.dp))
             }
@@ -204,7 +176,6 @@ fun ServerScreen(
                 onChannelStopClick = { channelViewModel.stopChannel() },
                 startEnabled = isAccessibilityEnabled,
                 mcpStartBlockedMessage = listenerCheck.startError,
-                mcpBusy = renewal.inProgress,
             )
 
             Spacer(Modifier.height(16.dp))
@@ -219,9 +190,6 @@ fun ServerScreen(
                 tunnelEnabled = serverConfig.tunnelEnabled,
                 serverStatus = serverStatus,
                 tunnelStatus = tunnelStatus,
-                renewal = renewal,
-                onCancelRenewal = { viewModel.stopServer(context) },
-                onRetryRenewal = arcTunnelRenewalViewModel::retry,
                 specificAddressRefused = listenerCheck.specificAddressError != null,
                 onCopyAll = { text ->
                     scope.launch {
@@ -273,79 +241,20 @@ private fun NoAuthWarningCard() {
 @Composable
 private fun NetworkAccessSuggestionCard(
     enabled: Boolean,
-    onEnableFreeTunnel: () -> Unit,
     onEnableWifi: () -> Unit,
-    onOtherTunnels: () -> Unit,
+    onEnableTunnel: () -> Unit,
 ) {
     CalloutCard(
         icon = Icons.Default.Info,
         title = stringResource(R.string.server_network_access_suggestion_title),
     ) {
-        TextButton(onClick = onEnableFreeTunnel, enabled = enabled) {
-            Text(stringResource(R.string.server_network_access_suggestion_arc_tunnel))
-        }
         TextButton(onClick = onEnableWifi, enabled = enabled) {
             Text(stringResource(R.string.server_network_access_suggestion_wifi))
         }
-        TextButton(onClick = onOtherTunnels, enabled = enabled) {
-            Text(stringResource(R.string.server_network_access_suggestion_other_tunnels))
+        TextButton(onClick = onEnableTunnel, enabled = enabled) {
+            Text(stringResource(R.string.server_network_access_suggestion_tunnel))
         }
     }
-}
-
-/** What the tunnel service's status page reports; nothing unless it reports a problem. */
-@Composable
-private fun ArcTunnelServiceProblemCard(problem: ArcTunnelServiceProblem?) {
-    if (problem == null) return
-    val context = LocalContext.current
-    CalloutCard(
-        icon = Icons.Default.Warning,
-        title = stringResource(R.string.server_arc_tunnel_status_title),
-        body =
-            if (problem.affected.isEmpty()) {
-                stringResource(R.string.server_arc_tunnel_status_body, problem.state)
-            } else {
-                stringResource(
-                    R.string.server_arc_tunnel_status_body_affected,
-                    problem.state,
-                    problem.affected.joinToString(", "),
-                )
-            },
-    ) {
-        TextButton(
-            onClick = {
-                runCatching {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ArcTunnelStatusPage.PAGE_URL)))
-                }
-            },
-        ) {
-            Text(stringResource(R.string.server_arc_tunnel_status_action))
-        }
-    }
-    Spacer(Modifier.height(16.dp))
-}
-
-/** The Certificate Transparency banner; nothing when there is no alert. */
-@Composable
-private fun ArcTunnelCtAlertCard(
-    alert: ArcTunnelCtAlert?,
-    onChangeName: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    if (alert == null) return
-    CalloutCard(
-        icon = Icons.Default.Warning,
-        title = stringResource(R.string.server_arc_tunnel_ct_alert_title),
-        body = stringResource(R.string.server_arc_tunnel_ct_alert_body, alert.fqdn),
-    ) {
-        TextButton(onClick = onChangeName) {
-            Text(stringResource(R.string.server_arc_tunnel_ct_alert_change_name))
-        }
-        TextButton(onClick = onDismiss) {
-            Text(stringResource(R.string.server_arc_tunnel_ct_alert_dismiss))
-        }
-    }
-    Spacer(Modifier.height(16.dp))
 }
 
 @Composable

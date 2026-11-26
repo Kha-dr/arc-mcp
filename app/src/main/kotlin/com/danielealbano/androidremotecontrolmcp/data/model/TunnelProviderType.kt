@@ -8,9 +8,6 @@ package com.danielealbano.androidremotecontrolmcp.data.model
 enum class TunnelProviderType(
     val adbValue: String,
 ) {
-    /** Free end-to-end encrypted tunnel — no account, hardware-attested enrollment, device-held certificate. */
-    ARC_TUNNEL("android-remote-control-mcp-tunneld"),
-
     /** Cloudflare Quick Tunnel — no account needed, random URL per session. */
     CLOUDFLARE("CLOUDFLARE"),
 

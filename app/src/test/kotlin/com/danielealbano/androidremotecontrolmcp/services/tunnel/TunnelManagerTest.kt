@@ -5,16 +5,13 @@ import com.danielealbano.androidremotecontrolmcp.data.model.ServerLogEntry
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelEndpoint
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelStatus
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelProvider
 import com.danielealbano.androidremotecontrolmcp.testutil.RecordingServerLogRepository
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
-import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
@@ -40,22 +37,12 @@ class TunnelManagerTest {
             every { get() } returns mockNgrokProvider
         }
 
-    private val mockArcProvider = mockk<ArcTunnelProvider>(relaxed = true)
-
-    private val arcFactory =
-        mockk<Provider<ArcTunnelProvider>> {
-            every { get() } returns mockArcProvider
-        }
-
-    private val listenerHost = mockk<TunnelListenerHost>()
-
     private val serverLog = RecordingServerLogRepository()
 
     private fun createManager(): TunnelManager =
         TunnelManager(
             cloudflareTunnelProviderFactory = cloudflareFactory,
             ngrokTunnelProviderFactory = ngrokFactory,
-            arcTunnelProviderFactory = arcFactory,
             serverLogRepository = serverLog,
         )
 
@@ -75,7 +62,7 @@ class TunnelManagerTest {
                 coEvery { mockCloudflareProvider.start(8080, config) } just Runs
 
                 val manager = createManager()
-                manager.start(config, listenerHost)
+                manager.start(config)
 
                 coVerify { mockCloudflareProvider.start(8080, config) }
             }
@@ -93,7 +80,7 @@ class TunnelManagerTest {
                 coEvery { mockNgrokProvider.start(8080, config) } just Runs
 
                 val manager = createManager()
-                manager.start(config, listenerHost)
+                manager.start(config)
 
                 coVerify { mockNgrokProvider.start(8080, config) }
             }
@@ -104,7 +91,7 @@ class TunnelManagerTest {
                 val config = ServerConfig(tunnelEnabled = false)
 
                 val manager = createManager()
-                manager.start(config, listenerHost)
+                manager.start(config)
 
                 coVerify(exactly = 0) { mockCloudflareProvider.start(any(), any()) }
                 coVerify(exactly = 0) { mockNgrokProvider.start(any(), any()) }
@@ -122,41 +109,10 @@ class TunnelManagerTest {
                     )
                 every { mockCloudflareProvider.status } returns MutableStateFlow(TunnelStatus.Connecting)
 
-                createManager().start(config, listenerHost)
+                createManager().start(config)
 
                 coVerify { mockCloudflareProvider.start(49200, config) }
                 coVerify(exactly = 0) { mockNgrokProvider.start(any(), any()) }
-            }
-
-        @Test
-        fun `start with ARC_TUNNEL binds the listener host and starts the provider`() =
-            runTest {
-                val config = ServerConfig(tunnelEnabled = true, tunnelProvider = TunnelProviderType.ARC_TUNNEL)
-                every { mockArcProvider.status } returns MutableStateFlow(TunnelStatus.Connecting)
-
-                createManager().start(config, listenerHost)
-
-                coVerifyOrder {
-                    mockArcProvider.bind(listenerHost)
-                    mockArcProvider.start(8080, config)
-                }
-            }
-
-        @Test
-        fun `start with ARC_TUNNEL and HTTPS enabled still starts`() =
-            runTest {
-                val config =
-                    ServerConfig(
-                        tunnelEnabled = true,
-                        httpsEnabled = true,
-                        tunnelProvider = TunnelProviderType.ARC_TUNNEL,
-                    )
-                every { mockArcProvider.status } returns MutableStateFlow(TunnelStatus.Connecting)
-
-                createManager().start(config, listenerHost)
-
-                verify { mockArcProvider.bind(listenerHost) }
-                coVerify { mockArcProvider.start(8080, config) }
             }
 
         @Test
@@ -171,10 +127,10 @@ class TunnelManagerTest {
                     )
                 every { mockNgrokProvider.status } returns MutableStateFlow(TunnelStatus.Connecting)
 
-                createManager().start(config, listenerHost)
+                createManager().start(config)
 
                 coVerify { mockNgrokProvider.start(49200, config) }
-                coVerify(exactly = 0) { mockArcProvider.start(any(), any()) }
+                coVerify(exactly = 0) { mockCloudflareProvider.start(any(), any()) }
             }
 
         @Test
@@ -191,7 +147,7 @@ class TunnelManagerTest {
                 coEvery { mockCloudflareProvider.start(8080, config) } just Runs
 
                 val manager = createManager()
-                manager.start(config, listenerHost)
+                manager.start(config)
 
                 // Give the relay coroutine (on Dispatchers.IO) time to start collecting
                 Thread.sleep(RELAY_PROPAGATION_DELAY_MS)
@@ -234,7 +190,7 @@ class TunnelManagerTest {
                 coEvery { mockCloudflareProvider.stop() } just Runs
 
                 val manager = createManager()
-                manager.start(config, listenerHost)
+                manager.start(config)
                 manager.stop()
 
                 coVerify { mockCloudflareProvider.stop() }
@@ -265,7 +221,7 @@ class TunnelManagerTest {
                 coEvery { mockCloudflareProvider.stop() } just Runs
 
                 val manager = createManager()
-                manager.start(config, listenerHost)
+                manager.start(config)
                 Thread.sleep(RELAY_PROPAGATION_DELAY_MS)
                 providerStatus.value =
                     TunnelStatus.Connected(

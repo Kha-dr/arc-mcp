@@ -1,7 +1,15 @@
 package com.danielealbano.androidremotecontrolmcp.mcp.oauth
 
 import android.util.Log
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelHttp
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.Call
 import okhttp3.Dns
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -20,6 +28,7 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
+import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import javax.net.ssl.SSLException
 
@@ -99,7 +108,7 @@ class OkHttpOAuthHttpFetcher internal constructor(
                 .build()
         val startedNs = System.nanoTime()
         return try {
-            ArcTunnelHttp.await(client.newCall(request)) { readCapped(it, maxBytes) }
+            awaitCall(client.newCall(request)) { readCapped(it, maxBytes) }
         } catch (e: IOException) {
             Log.d(TAG, "Download from ${httpUrl.host} failed: ${e.javaClass.simpleName}")
             // Whatever failed once the call timeout had run out, the download timed out.
@@ -107,6 +116,36 @@ class OkHttpOAuthHttpFetcher internal constructor(
             val timedOut = limitNs > 0 && System.nanoTime() - startedNs >= limitNs
             FetchResult.Failed(failureReason(e, timedOut))
         }
+    }
+
+    private suspend fun <T : Any> awaitCall(
+        call: Call,
+        read: (Response) -> T,
+    ): T {
+        val answer = AtomicReference<T>()
+        try {
+            coroutineScope {
+                val canceller =
+                    launch(start = CoroutineStart.UNDISPATCHED) {
+                        try {
+                            awaitCancellation()
+                        } finally {
+                            call.cancel()
+                        }
+                    }
+                try {
+                    withContext(Dispatchers.IO) { call.execute().use { answer.set(read(it)) } }
+                } catch (e: IOException) {
+                    ensureActive()
+                    throw e
+                } finally {
+                    canceller.cancel()
+                }
+            }
+        } catch (e: CancellationException) {
+            if (answer.get() == null) throw e
+        }
+        return answer.get()
     }
 
     /** The body when the status is 200 and it has 1 to [maxBytes] bytes, else why not. */

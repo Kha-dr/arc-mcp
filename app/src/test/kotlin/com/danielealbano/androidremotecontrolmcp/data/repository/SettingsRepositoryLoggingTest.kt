@@ -62,7 +62,6 @@ class SettingsRepositoryLoggingTest {
                 dataStore,
                 changeLogger,
                 EventChannelSettingsImpl(dataStore, changeLogger),
-                ArcTunnelSettingsImpl(dataStore, changeLogger),
                 DownloadSettingsImpl(dataStore, changeLogger),
                 ShellSettingsImpl(dataStore, changeLogger, mockk(relaxed = true)),
             )

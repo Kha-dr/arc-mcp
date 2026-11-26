@@ -118,11 +118,9 @@ class McpListenerRulesImplTest {
     @DisplayName("Cloudflare and ngrok listener")
     inner class TunnelListener {
         @Test
-        fun `no tunnel, or the free E2E tunnel, needs no listener and checks no port`() {
+        fun `no tunnel needs no listener and checks no port`() {
             assertNull(rules.tunnelListenerPort(ServerConfig(httpsEnabled = true)))
-            val arc = tunnel(https = true, provider = TunnelProviderType.ARC_TUNNEL)
-            assertNull(rules.tunnelListenerPort(arc))
-            assertNull(rules.check(arc).startError)
+            assertNull(rules.check(ServerConfig(httpsEnabled = true)).startError)
         }
 
         @Test

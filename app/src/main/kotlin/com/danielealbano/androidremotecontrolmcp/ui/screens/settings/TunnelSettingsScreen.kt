@@ -45,7 +45,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
@@ -63,8 +62,6 @@ import com.danielealbano.androidremotecontrolmcp.data.model.TunnelStatus
 import com.danielealbano.androidremotecontrolmcp.mcp.ListenerSettingsCheck
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarBackButton
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarTitle
-import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.ArcTunnelRenewalViewModel
-import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.ArcTunnelViewModel
 import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.MainViewModel
 import kotlinx.coroutines.launch
 
@@ -76,10 +73,7 @@ fun TunnelSettingsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MainViewModel = hiltViewModel(),
-    arcViewModel: ArcTunnelViewModel = hiltViewModel(),
-    arcRenewalViewModel: ArcTunnelRenewalViewModel = hiltViewModel(),
 ) {
-    val context = LocalContext.current
     val serverConfig by viewModel.serverConfig.collectAsStateWithLifecycle()
     val serverStatus by viewModel.serverStatus.collectAsStateWithLifecycle()
     val tunnelStatus by viewModel.tunnelStatus.collectAsStateWithLifecycle()
@@ -94,7 +88,6 @@ fun TunnelSettingsScreen(
     val isEnabled =
         serverStatus !is ServerStatus.Running &&
             serverStatus !is ServerStatus.Starting
-    val arcSelected = serverConfig.tunnelProvider == TunnelProviderType.ARC_TUNNEL
 
     Column(modifier = modifier.fillMaxSize()) {
         TopAppBar(
@@ -109,15 +102,6 @@ fun TunnelSettingsScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(16.dp),
         ) {
-            if (serverConfig.httpsEnabled && arcSelected) {
-                Text(
-                    text = stringResource(R.string.remote_access_https_note_arc_tunnel),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 16.dp),
-                )
-            }
-
             // Tunnel Enable/Disable Toggle
             Row(
                 modifier =
@@ -127,7 +111,6 @@ fun TunnelSettingsScreen(
                         role = Role.Switch,
                         onValueChange = { on ->
                             viewModel.updateTunnelEnabled(on)
-                            if (on && arcSelected) arcViewModel.requestEnrollment()
                         },
                     ),
                 verticalAlignment = Alignment.CenterVertically,
@@ -173,27 +156,13 @@ fun TunnelSettingsScreen(
                             enabled = isEnabled,
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        if (provider == TunnelProviderType.ARC_TUNNEL) {
-                            Column {
-                                Text(
-                                    text = stringResource(R.string.remote_access_provider_arc_tunnel),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                )
-                                Text(
-                                    text = stringResource(R.string.remote_access_provider_arc_tunnel_desc),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        } else {
-                            Text(text = providerTitle(provider), style = MaterialTheme.typography.bodyLarge)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = providerDescription(provider),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                        Text(text = providerTitle(provider), style = MaterialTheme.typography.bodyLarge)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = providerDescription(provider),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }
@@ -258,43 +227,26 @@ fun TunnelSettingsScreen(
             }
 
             // Cloudflare and ngrok forward to http://localhost:<tunnel local port>
-            AnimatedVisibility(visible = !arcSelected) {
-                Column {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    val portError = tunnelLocalPortFieldError(tunnelLocalPortError, listenerCheck)
-                    val forwardUrl = tunnelForwardUrl(serverConfig)
-                    OutlinedTextField(
-                        value = tunnelLocalPortInput,
-                        onValueChange = viewModel::updateTunnelLocalPort,
-                        label = { Text(stringResource(R.string.remote_access_tunnel_local_port_label)) },
-                        isError = portError != null,
-                        supportingText = {
-                            Text(
-                                portError
-                                    ?: stringResource(R.string.remote_access_tunnel_local_port_hint, forwardUrl),
-                            )
-                        },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        enabled = isEnabled,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-
-            AnimatedVisibility(visible = arcSelected) {
-                Column {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    ArcTunnelSettingsSection(
-                        tunnelEnabled = serverConfig.tunnelEnabled,
-                        enabled = isEnabled,
-                        ctCheckEnabled = serverConfig.arcTunnelCtCheckEnabled,
-                        statusCheckEnabled = serverConfig.arcTunnelStatusCheckEnabled,
-                        onStopServer = { viewModel.stopServer(context) },
-                        viewModel = arcViewModel,
-                        renewalViewModel = arcRenewalViewModel,
-                    )
-                }
+            Column {
+                Spacer(modifier = Modifier.height(8.dp))
+                val portError = tunnelLocalPortFieldError(tunnelLocalPortError, listenerCheck)
+                val forwardUrl = tunnelForwardUrl(serverConfig)
+                OutlinedTextField(
+                    value = tunnelLocalPortInput,
+                    onValueChange = viewModel::updateTunnelLocalPort,
+                    label = { Text(stringResource(R.string.remote_access_tunnel_local_port_label)) },
+                    isError = portError != null,
+                    supportingText = {
+                        Text(
+                            portError
+                                ?: stringResource(R.string.remote_access_tunnel_local_port_hint, forwardUrl),
+                        )
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    enabled = isEnabled,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -318,7 +270,6 @@ internal fun tunnelLocalPortFieldError(
 @Composable
 private fun providerTitle(provider: TunnelProviderType): String =
     when (provider) {
-        TunnelProviderType.ARC_TUNNEL -> stringResource(R.string.remote_access_provider_arc_tunnel)
         TunnelProviderType.CLOUDFLARE -> stringResource(R.string.remote_access_provider_cloudflare)
         TunnelProviderType.NGROK -> stringResource(R.string.remote_access_provider_ngrok)
     }
@@ -326,7 +277,6 @@ private fun providerTitle(provider: TunnelProviderType): String =
 @Composable
 private fun providerDescription(provider: TunnelProviderType): String =
     when (provider) {
-        TunnelProviderType.ARC_TUNNEL -> stringResource(R.string.remote_access_provider_arc_tunnel_desc)
         TunnelProviderType.CLOUDFLARE -> stringResource(R.string.remote_access_provider_cloudflare_desc)
         TunnelProviderType.NGROK -> stringResource(R.string.remote_access_provider_ngrok_desc)
     }

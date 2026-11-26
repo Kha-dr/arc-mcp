@@ -38,11 +38,7 @@ enum class ClientIpSource {
                 SOCKET_PEER
             } else {
                 when (config.tunnelProvider) {
-                    // The free tunnel has its own listener, so this one only sees direct clients.
-                    TunnelProviderType.ARC_TUNNEL -> SOCKET_PEER
-
                     TunnelProviderType.CLOUDFLARE -> CLOUDFLARE
-
                     TunnelProviderType.NGROK -> NGROK
                 }
             }

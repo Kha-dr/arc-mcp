@@ -3,7 +3,6 @@ package com.danielealbano.androidremotecontrolmcp.mcp
 import android.net.InetAddresses
 import com.danielealbano.androidremotecontrolmcp.data.model.BindingAddress
 import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
-import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
 import com.danielealbano.androidremotecontrolmcp.utils.NetworkUtils
 import java.net.Inet6Address
 import java.net.InetAddress
@@ -75,9 +74,8 @@ class McpListenerRulesImpl internal constructor(
             null
         }
 
-    // Cloudflare and ngrok forward to http://localhost:<tunnel local port>; the free E2E tunnel has its own listener
-    private fun forwardsToLocalhost(config: ServerConfig): Boolean =
-        config.tunnelEnabled && config.tunnelProvider != TunnelProviderType.ARC_TUNNEL
+    // Cloudflare and ngrok forward to http://localhost:<tunnel local port>
+    private fun forwardsToLocalhost(config: ServerConfig): Boolean = config.tunnelEnabled
 
     // The main listener already holds 127.0.0.1:<tunnel local port>
     private fun tunnelPortHeldByMain(config: ServerConfig): Boolean {

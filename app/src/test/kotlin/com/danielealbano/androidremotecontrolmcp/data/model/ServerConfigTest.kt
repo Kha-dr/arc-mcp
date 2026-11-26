@@ -74,19 +74,9 @@ class ServerConfigTest {
         }
 
         @Test
-        fun `default tunnelProvider is ARC_TUNNEL`() {
+        fun `default tunnelProvider is CLOUDFLARE`() {
             val config = ServerConfig()
-            assertEquals(TunnelProviderType.ARC_TUNNEL, config.tunnelProvider)
-        }
-
-        @Test
-        fun `default arc tunnel settings`() {
-            val config = ServerConfig()
-            assertEquals("arc-tunnel.io", config.arcTunnelBaseAddress)
-            assertTrue(config.arcTunnelCtCheckEnabled)
-            assertTrue(config.arcTunnelStatusCheckEnabled)
-            assertEquals("", config.arcTunnelEdgeOverride)
-            assertEquals("", config.arcTunnelTrustedCaPem)
+            assertEquals(TunnelProviderType.CLOUDFLARE, config.tunnelProvider)
         }
 
         @Test

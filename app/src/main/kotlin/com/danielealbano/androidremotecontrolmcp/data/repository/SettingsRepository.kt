@@ -25,7 +25,6 @@ import kotlinx.coroutines.flow.Flow
 @Suppress("TooManyFunctions")
 interface SettingsRepository :
     EventChannelSettings,
-    ArcTunnelSettings,
     DownloadSettings,
     ShellSettings {
     /**
@@ -114,9 +113,8 @@ interface SettingsRepository :
      * Idempotent; MUST be invoked before the auth model is consumed by the server or the UI so a
      * previously-cleared-token user is not regressed into a token-required state.
      *
-     * Also runs the one-time tunnel-provider migration (an install that ever wrote a tunnel setting without
-     * choosing a provider keeps Cloudflare), and sets the tunnel local port once: the server port for an existing
-     * install (unless its HTTPS kept its Cloudflare/ngrok tunnel off), otherwise a random port of 61000-65535.
+     * Also sets the tunnel local port once: the server port for an existing install
+     * (unless its HTTPS kept its Cloudflare/ngrok tunnel off), otherwise a random port of 61000-65535.
      */
     suspend fun ensureAuthModelMigrated()
 

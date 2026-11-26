@@ -20,13 +20,11 @@ interface TunnelProvider {
      * Starts the tunnel, forwarding traffic from a public URL to [localPort] on localhost.
      *
      * Returns once the tunnel is established (status [TunnelStatus.Connected]) or failed
-     * (status [TunnelStatus.Error]) — or, for a provider that bootstraps asynchronously
-     * (`ArcTunnelProvider`), once the start was accepted with status [TunnelStatus.Connecting].
+     * (status [TunnelStatus.Error]).
      * A second start while running is either ignored (logged) or rejected with
      * [IllegalStateException], depending on the provider; it never alters a live status.
      *
-     * @param localPort The local port to forward traffic to (the free E2E tunnel ignores it: it serves through its
-     *                  own loopback TLS listener).
+     * @param localPort The local port to forward traffic to.
      * @param config The current server configuration (providers extract their own
      *               relevant fields, e.g. ngrok reads [ServerConfig.ngrokAuthtoken]
      *               and [ServerConfig.ngrokDomain]).

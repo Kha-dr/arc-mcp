@@ -86,7 +86,7 @@ class McpServerListenersTest {
                 oauthEnabled = oauth,
                 httpsEnabled = https,
                 tunnelEnabled = tunnel != null,
-                tunnelProvider = tunnel ?: TunnelProviderType.ARC_TUNNEL,
+                tunnelProvider = tunnel ?: TunnelProviderType.CLOUDFLARE,
             )
         return McpServer(
             config,
@@ -264,15 +264,6 @@ class McpServerListenersTest {
     @Test
     fun `with no tunnel the logged address is the socket peer`() {
         start(localhostTunnelPort = null)
-
-        failAuthenticationWithSpoofedHeaders("http://$LOOPBACK:$mainPort/mcp", client)
-
-        assertEquals("Authentication failed from $LOOPBACK", lastAuthFailure())
-    }
-
-    @Test
-    fun `the free tunnel selected does not make the main listener trust a header`() {
-        start(localhostTunnelPort = null, tunnel = TunnelProviderType.ARC_TUNNEL)
 
         failAuthenticationWithSpoofedHeaders("http://$LOOPBACK:$mainPort/mcp", client)
 

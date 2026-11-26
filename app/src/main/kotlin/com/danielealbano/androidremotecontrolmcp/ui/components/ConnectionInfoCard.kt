@@ -46,7 +46,6 @@ import com.danielealbano.androidremotecontrolmcp.data.model.ServerStatus
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelEndpoint
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelProviderType
 import com.danielealbano.androidremotecontrolmcp.data.model.TunnelStatus
-import com.danielealbano.androidremotecontrolmcp.services.tunnel.arctunnel.ArcTunnelRenewalState
 import com.danielealbano.androidremotecontrolmcp.ui.theme.AndroidRemoteControlMcpTheme
 import com.danielealbano.androidremotecontrolmcp.ui.theme.WarningAmber
 import com.danielealbano.androidremotecontrolmcp.utils.NetworkUtils
@@ -75,17 +74,6 @@ internal sealed interface TunnelRowContent {
     data class Failed(
         val message: String,
     ) : TunnelRowContent
-
-    /** The free E2E tunnel renews a certificate at start: spinner, text and Cancel. */
-    data object Renewing : TunnelRowContent
-
-    /** That renewal received the certificate and is installing it: the same, with Cancel disabled. */
-    data object Installing : TunnelRowContent
-
-    /** That renewal failed: the reason in red with Retry and Cancel. */
-    data class RenewalFailed(
-        val message: String,
-    ) : TunnelRowContent
 }
 
 /**
@@ -94,32 +82,22 @@ internal sealed interface TunnelRowContent {
  *
  * The row becomes visible as soon as the server is Starting or Running and remote
  * access is enabled, showing [TunnelRowContent.Loading] (a spinner) until the tunnel
- * reports [TunnelStatus.Connected] or [TunnelStatus.Error]. A tunnel-start certificate renewal of the free
- * E2E tunnel ([renewal]) takes precedence over the tunnel status.
+ * reports [TunnelStatus.Connected] or [TunnelStatus.Error].
  */
 internal fun tunnelRowContent(
     tunnelEnabled: Boolean,
     serverStatus: ServerStatus,
     tunnelStatus: TunnelStatus,
-    renewal: ArcTunnelRenewalState = ArcTunnelRenewalState.Idle,
 ): TunnelRowContent? {
     val serverActive =
         serverStatus is ServerStatus.Running || serverStatus is ServerStatus.Starting
     if (!tunnelEnabled || !serverActive) return null
-    return when (renewal) {
-        ArcTunnelRenewalState.Renewing -> TunnelRowContent.Renewing
-        ArcTunnelRenewalState.Installing -> TunnelRowContent.Installing
-        is ArcTunnelRenewalState.Failed -> TunnelRowContent.RenewalFailed(renewal.message)
-        ArcTunnelRenewalState.Idle -> tunnelStatusRowContent(tunnelStatus)
-    }
-}
-
-private fun tunnelStatusRowContent(tunnelStatus: TunnelStatus): TunnelRowContent =
-    when (tunnelStatus) {
+    return when (tunnelStatus) {
         is TunnelStatus.Connected -> TunnelRowContent.Connected(tunnelStatus.endpoints)
         is TunnelStatus.Error -> TunnelRowContent.Failed(tunnelStatus.message)
         TunnelStatus.Connecting, TunnelStatus.Disconnected -> TunnelRowContent.Loading
     }
+}
 
 /**
  * The address the main listener is reached at: the one it binds to ([bindHost], see [ServerConfig.bindHost]), or
@@ -180,9 +158,6 @@ fun ConnectionInfoCard(
     serverStatus: ServerStatus = ServerStatus.Stopped,
     tunnelStatus: TunnelStatus = TunnelStatus.Disconnected,
     onShare: (String) -> Unit = {},
-    renewal: ArcTunnelRenewalState = ArcTunnelRenewalState.Idle,
-    onCancelRenewal: () -> Unit = {},
-    onRetryRenewal: () -> Unit = {},
     specificAddressRefused: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
@@ -192,7 +167,7 @@ fun ConnectionInfoCard(
     val serverUrl = displayAddress?.let { connectionServerUrl(it, port, httpsEnabled) }
     val displayToken = if (showToken) bearerToken else TOKEN_MASK
 
-    val rowContent = tunnelRowContent(tunnelEnabled, serverStatus, tunnelStatus, renewal)
+    val rowContent = tunnelRowContent(tunnelEnabled, serverStatus, tunnelStatus)
 
     val labelStyle = MaterialTheme.typography.bodyMedium
     val measurer = rememberTextMeasurer()
@@ -243,11 +218,7 @@ fun ConnectionInfoCard(
             }
             if (rowContent != null) {
                 ConnectionInfoRow(label = publicUrlLabel, labelWidth = labelColumnWidth) {
-                    TunnelRowValue(
-                        content = rowContent,
-                        onCancelRenewal = onCancelRenewal,
-                        onRetryRenewal = onRetryRenewal,
-                    )
+                    TunnelRowValue(content = rowContent)
                 }
             }
 
@@ -314,11 +285,7 @@ fun ConnectionInfoCard(
 }
 
 @Composable
-private fun RowScope.TunnelRowValue(
-    content: TunnelRowContent,
-    onCancelRenewal: () -> Unit,
-    onRetryRenewal: () -> Unit,
-) {
+private fun RowScope.TunnelRowValue(content: TunnelRowContent) {
     when (content) {
         TunnelRowContent.Loading -> {
             val connectingDescription = stringResource(R.string.remote_access_status_connecting)
@@ -377,17 +344,6 @@ private fun RowScope.TunnelRowValue(
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.weight(1f),
             )
-        }
-
-        TunnelRowContent.Renewing, TunnelRowContent.Installing, is TunnelRowContent.RenewalFailed -> {
-            Column(modifier = Modifier.weight(1f)) {
-                ArcTunnelRenewalBlock(
-                    failure = (content as? TunnelRowContent.RenewalFailed)?.message,
-                    onCancel = onCancelRenewal,
-                    onRetry = onRetryRenewal,
-                    cancelEnabled = content != TunnelRowContent.Installing,
-                )
-            }
         }
     }
 }
