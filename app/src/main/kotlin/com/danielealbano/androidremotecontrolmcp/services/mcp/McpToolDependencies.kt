@@ -7,6 +7,7 @@ import com.danielealbano.androidremotecontrolmcp.services.accessibility.Accessib
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityServiceProvider
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityTreeParser
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.ActionExecutor
+import com.danielealbano.androidremotecontrolmcp.services.accessibility.CompactDiffFormatter
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.CompactTreeFormatter
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.ElementFinder
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.ScreenStateSnapshotCache
@@ -49,6 +50,7 @@ data class ScreenToolDeps
     constructor(
         val screenCaptureProvider: ScreenCaptureProvider,
         val compactTreeFormatter: CompactTreeFormatter,
+        val compactDiffFormatter: CompactDiffFormatter,
         val screenshotAnnotator: ScreenshotAnnotator,
         val screenshotEncoder: ScreenshotEncoder,
         val screenStateSnapshotCache: ScreenStateSnapshotCache,

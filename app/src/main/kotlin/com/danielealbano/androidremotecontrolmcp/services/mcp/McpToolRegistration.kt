@@ -154,6 +154,7 @@ class McpToolRegistration
                 accessibility.accessibilityServiceProvider,
                 screen.screenCaptureProvider,
                 screen.compactTreeFormatter,
+                screen.compactDiffFormatter,
                 screen.screenshotAnnotator,
                 screen.screenshotEncoder,
                 accessibility.nodeCache,

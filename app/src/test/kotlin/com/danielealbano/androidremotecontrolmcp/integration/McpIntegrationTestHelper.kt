@@ -69,6 +69,8 @@ import com.danielealbano.androidremotecontrolmcp.services.accessibility.Accessib
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityTreeParser
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.ActionExecutor
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.CachedNode
+import com.danielealbano.androidremotecontrolmcp.services.accessibility.CompactDiffFormatter
+import com.danielealbano.androidremotecontrolmcp.services.accessibility.CompactScreenDiffCacheImpl
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.CompactTreeFormatter
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.ElementFinder
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.ScreenInfo
@@ -287,12 +289,15 @@ object McpIntegrationTestHelper {
     ) {
         val toolNamePrefix = McpToolUtils.buildToolNamePrefix(deviceSlug)
         val registrar = LoggedToolRegistrar(server, deps.serverLog, inFlightToolCalls = deps.inFlightToolCalls)
+        val compactTreeFormatter = CompactTreeFormatter()
+        val compactDiffFormatter = CompactDiffFormatter(compactTreeFormatter, CompactScreenDiffCacheImpl())
         registerScreenIntrospectionTools(
             registrar,
             deps.treeParser,
             deps.accessibilityServiceProvider,
             deps.screenCaptureProvider,
-            CompactTreeFormatter(),
+            compactTreeFormatter,
+            compactDiffFormatter,
             deps.screenshotAnnotator,
             deps.screenshotEncoder,
             deps.nodeCache,

@@ -13,6 +13,7 @@ import com.danielealbano.androidremotecontrolmcp.services.accessibility.Accessib
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityTreeParser
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.ActionExecutor
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.BoundsData
+import com.danielealbano.androidremotecontrolmcp.services.accessibility.CompactDiffFormatter
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.CompactTreeFormatter
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.MultiWindowResult
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.ScreenInfo
@@ -63,6 +64,7 @@ class GetScreenStateHandler
         private val accessibilityServiceProvider: AccessibilityServiceProvider,
         private val screenCaptureProvider: ScreenCaptureProvider,
         private val compactTreeFormatter: CompactTreeFormatter,
+        private val compactDiffFormatter: CompactDiffFormatter,
         private val screenshotAnnotator: ScreenshotAnnotator,
         private val screenshotEncoder: ScreenshotEncoder,
         private val nodeCache: AccessibilityNodeCache,
@@ -78,6 +80,8 @@ class GetScreenStateHandler
             // Validated with a cursor too, although the cursor's page keeps the options of its fresh capture
             val annotate = parseAnnotate(arguments)
             val formatOptions = parseFormatOptions(arguments)
+            val format = parseFormat(arguments)
+            val full = McpToolUtils.optionalBoolean(arguments, PARAM_FULL, false)
             val cursorElement = arguments?.get("cursor")
             // Absent, JSON null, or a blank string ⇒ fresh cursorless capture (settled behavior 1).
             // A present, non-blank value (INCLUDING a non-primitive object/array) ⇒ paged path,
@@ -87,10 +91,20 @@ class GetScreenStateHandler
                     cursorElement is JsonNull ||
                     ((cursorElement as? JsonPrimitive)?.contentOrNull?.isBlank() == true)
             return if (isFresh) {
-                handleFreshRequest(includeScreenshot, annotate, formatOptions)
+                handleFreshRequest(includeScreenshot, annotate, formatOptions, format, full)
             } else {
                 McpToolUtils.untrustedTextResult(buildPagedText(cursorElement, includeScreenshot))
             }
+        }
+
+        private fun parseFormat(arguments: JsonObject?): String {
+            val format = McpToolUtils.optionalString(arguments, PARAM_FORMAT, FORMAT_COMPACT_DIFF)
+            if (format != FORMAT_COMPACT_DIFF && format != FORMAT_TSV) {
+                throw McpToolException.InvalidParams(
+                    "Parameter '$PARAM_FORMAT' must be '$FORMAT_COMPACT_DIFF' or '$FORMAT_TSV', got: '$format'",
+                )
+            }
+            return format
         }
 
         private fun parseIncludeScreenshot(arguments: JsonObject?): Boolean =
@@ -114,6 +128,8 @@ class GetScreenStateHandler
             includeScreenshot: Boolean,
             annotate: Boolean,
             options: ScreenStateFormatOptions,
+            format: String,
+            full: Boolean,
         ): CallToolResult {
             // getFreshWindows clears the framework accessibility cache before reading (see there),
             // so this fresh capture — and the node cache it populates for element/action tools —
@@ -128,15 +144,26 @@ class GetScreenStateHandler
             val processed = privacyToolGate.tree(rawResult)
             val result = processed.result
             val screenInfo = accessibilityServiceProvider.getScreenInfo()
-            val totalKept = compactTreeFormatter.countKeptNodes(result, options)
-            val totalPages = ceilDiv(totalKept, CompactTreeFormatter.PAGE_SIZE)
-            val compactOutput = buildFreshPageText(result, screenInfo, totalKept, totalPages, options)
-            Log.d(
-                TAG,
-                "get_screen_state: includeScreenshot=$includeScreenshot annotate=$annotate " +
-                    "includeOffscreen=${options.includeOffscreen} includeHierarchy=${options.includeHierarchy} " +
-                    "pages=$totalPages",
-            )
+            val compactOutput =
+                if (format == FORMAT_TSV) {
+                    val totalKept = compactTreeFormatter.countKeptNodes(result, options)
+                    val totalPages = ceilDiv(totalKept, CompactTreeFormatter.PAGE_SIZE)
+                    Log.d(
+                        TAG,
+                        "get_screen_state: format=$format includeScreenshot=$includeScreenshot annotate=$annotate " +
+                            "includeOffscreen=${options.includeOffscreen} includeHierarchy=${options.includeHierarchy} " +
+                            "pages=$totalPages",
+                    )
+                    buildFreshPageText(result, screenInfo, totalKept, totalPages, options)
+                } else {
+                    screenStateSnapshotCache.clear()
+                    Log.d(
+                        TAG,
+                        "get_screen_state: format=$format full=$full includeScreenshot=$includeScreenshot " +
+                            "annotate=$annotate includeOffscreen=${options.includeOffscreen}",
+                    )
+                    compactDiffFormatter.format(result, screenInfo, options, full = full)
+                }
             return if (includeScreenshot) {
                 buildScreenshotResult(result, screenInfo, compactOutput, processed.flaggedBounds, annotate)
             } else {
@@ -342,6 +369,10 @@ class GetScreenStateHandler
             internal const val PARAM_ANNOTATE = "annotate"
             internal const val PARAM_INCLUDE_OFFSCREEN = "include_offscreen"
             internal const val PARAM_INCLUDE_HIERARCHY = "include_hierarchy"
+            internal const val PARAM_FORMAT = "format"
+            internal const val PARAM_FULL = "full"
+            internal const val FORMAT_COMPACT_DIFF = "compact_diff"
+            internal const val FORMAT_TSV = "tsv"
             internal const val INVALID_CURSOR_MESSAGE =
                 "note:invalid cursor. Call get_screen_state without a cursor to get a fresh " +
                     "screen-state snapshot starting at page 1."
@@ -379,6 +410,7 @@ fun registerScreenIntrospectionTools(
     accessibilityServiceProvider: AccessibilityServiceProvider,
     screenCaptureProvider: ScreenCaptureProvider,
     compactTreeFormatter: CompactTreeFormatter,
+    compactDiffFormatter: CompactDiffFormatter,
     screenshotAnnotator: ScreenshotAnnotator,
     screenshotEncoder: ScreenshotEncoder,
     nodeCache: AccessibilityNodeCache,
@@ -397,6 +429,7 @@ fun registerScreenIntrospectionTools(
             accessibilityServiceProvider,
             screenCaptureProvider,
             compactTreeFormatter,
+            compactDiffFormatter,
             screenshotAnnotator,
             screenshotEncoder,
             nodeCache,
@@ -482,6 +515,23 @@ private fun getScreenStateProperties(includeScreenshotParamEnabled: Boolean): Js
                     "same value.",
             )
             put("default", true)
+        }
+        putJsonObject(GetScreenStateHandler.PARAM_FORMAT) {
+            put("type", "string")
+            put(
+                "description",
+                "Output format: 'compact_diff' (default, concise numbered list with incremental diffing) " +
+                    "or 'tsv' (full TSV table with hierarchy and pagination).",
+            )
+            put("default", GetScreenStateHandler.FORMAT_COMPACT_DIFF)
+        }
+        putJsonObject(GetScreenStateHandler.PARAM_FULL) {
+            put("type", "boolean")
+            put(
+                "description",
+                "With format='compact_diff': force the full numbered list instead of an incremental diff.",
+            )
+            put("default", false)
         }
     }
 

@@ -10,6 +10,8 @@ import com.danielealbano.androidremotecontrolmcp.services.accessibility.Accessib
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityServiceProvider
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityTreeParser
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.BoundsData
+import com.danielealbano.androidremotecontrolmcp.services.accessibility.CompactDiffFormatter
+import com.danielealbano.androidremotecontrolmcp.services.accessibility.CompactScreenDiffCacheImpl
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.CompactTreeFormatter
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.PaginationTestTrees
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.ScreenInfo
@@ -165,6 +167,7 @@ class ScreenIntrospectionToolsTest {
                     mockAccessibilityServiceProvider,
                     mockScreenCaptureProvider,
                     mockCompactTreeFormatter,
+                    CompactDiffFormatter(CompactTreeFormatter(), CompactScreenDiffCacheImpl()),
                     mockScreenshotAnnotator,
                     mockScreenshotEncoder,
                     mockNodeCache,
@@ -176,16 +179,64 @@ class ScreenIntrospectionToolsTest {
         }
 
         @Test
-        @DisplayName("returns compact tree when service is ready")
+        @DisplayName("returns compact tree when service is ready and format is tsv")
         fun returnsCompactTreeWhenServiceIsReady() =
             runTest {
                 setupReadyService()
 
-                val result = handler.execute(null)
+                val result = handler.execute(buildJsonObject { put("format", "tsv") })
 
                 assertEquals(1, result.content.size)
                 val textContent = result.content[0] as TextContent
                 assertEquals(sampleCompactOutput, stripUntrustedWarning(textContent.text))
+            }
+
+        @Test
+        @DisplayName("returns compact numbered list by default and no change on repeat")
+        fun returnsCompactDiffByDefault() =
+            runTest {
+                setupReadyService()
+
+                val first = handler.execute(null)
+                val firstText = (first.content[0] as TextContent).text
+                assertTrue(firstText.startsWith(McpToolUtils.UNTRUSTED_CONTENT_WARNING))
+                assertEquals(
+                    "com.example | portrait | 1 items\n[0] button \"OK\" (node_btn)",
+                    stripUntrustedWarning(firstText),
+                )
+
+                val second = handler.execute(null)
+                val secondText = (second.content[0] as TextContent).text
+                assertTrue(secondText.startsWith(McpToolUtils.UNTRUSTED_CONTENT_WARNING))
+                assertEquals(
+                    "com.example | portrait | no change",
+                    stripUntrustedWarning(secondText),
+                )
+            }
+
+        @Test
+        @DisplayName("full true forces full numbered list even on unchanged screen")
+        fun fullTrueForcesFullNumberedList() =
+            runTest {
+                setupReadyService()
+
+                handler.execute(null)
+                val result = handler.execute(buildJsonObject { put("full", true) })
+                val text = (result.content[0] as TextContent).text
+
+                assertEquals(
+                    "com.example | portrait | 1 items\n[0] button \"OK\" (node_btn)",
+                    stripUntrustedWarning(text),
+                )
+            }
+
+        @Test
+        @DisplayName("throws InvalidParams for unknown format")
+        fun throwsInvalidParamsForUnknownFormat() =
+            runTest {
+                assertThrows<McpToolException.InvalidParams> {
+                    handler.execute(buildJsonObject { put("format", "xml") })
+                }
             }
 
         @Test
@@ -239,7 +290,11 @@ class ScreenIntrospectionToolsTest {
                     mockScreenshotEncoder.bitmapToScreenshotData(any(), any())
                 } returns ScreenshotData(data = "base64data", width = 700, height = 500)
 
-                val params = buildJsonObject { put("include_screenshot", true) }
+                val params =
+                    buildJsonObject {
+                        put("include_screenshot", true)
+                        put("format", "tsv")
+                    }
                 val result = handler.execute(params)
 
                 assertEquals(2, result.content.size)
@@ -268,7 +323,11 @@ class ScreenIntrospectionToolsTest {
                     mockScreenshotEncoder.bitmapToScreenshotData(any(), any())
                 } returns ScreenshotData(data = "base64data", width = 700, height = 500)
 
-                val params = buildJsonObject { put("include_screenshot", true) }
+                val params =
+                    buildJsonObject {
+                        put("include_screenshot", true)
+                        put("format", "tsv")
+                    }
                 handler.execute(params)
 
                 coVerify(exactly = 1) {
@@ -345,7 +404,11 @@ class ScreenIntrospectionToolsTest {
                 setupReadyService()
                 every { mockScreenCaptureProvider.isScreenCaptureAvailable() } returns false
 
-                val params = buildJsonObject { put("include_screenshot", true) }
+                val params =
+                    buildJsonObject {
+                        put("include_screenshot", true)
+                        put("format", "tsv")
+                    }
                 val exception =
                     assertThrows<McpToolException.PermissionDenied> {
                         handler.execute(params)
@@ -363,7 +426,11 @@ class ScreenIntrospectionToolsTest {
                     mockScreenCaptureProvider.captureScreenshotBitmap(any(), any())
                 } returns Result.failure(RuntimeException("Screenshot capture failed"))
 
-                val params = buildJsonObject { put("include_screenshot", true) }
+                val params =
+                    buildJsonObject {
+                        put("include_screenshot", true)
+                        put("format", "tsv")
+                    }
                 val exception =
                     assertThrows<McpToolException.ActionFailed> {
                         handler.execute(params)
@@ -608,6 +675,7 @@ class ScreenIntrospectionToolsTest {
                     mockAccessibilityServiceProvider,
                     mockScreenCaptureProvider,
                     realFormatter,
+                    CompactDiffFormatter(realFormatter, CompactScreenDiffCacheImpl()),
                     mockScreenshotAnnotator,
                     mockScreenshotEncoder,
                     mockNodeCache,
@@ -642,7 +710,10 @@ class ScreenIntrospectionToolsTest {
             every { mockTreeParser.parseTree(mockRootNode, "root_w0", any()) } returns tree
         }
 
-        private suspend fun freshText(): String = (handler.execute(null).content[0] as TextContent).text
+        private suspend fun freshText(): String {
+            val params = buildJsonObject { put("format", "tsv") }
+            return (handler.execute(params).content[0] as TextContent).text
+        }
 
         private suspend fun pagedText(cursor: String): String {
             val params = buildJsonObject { put("cursor", cursor) }
@@ -822,7 +893,11 @@ class ScreenIntrospectionToolsTest {
                     mockScreenshotEncoder.bitmapToScreenshotData(any(), any())
                 } returns ScreenshotData(data = "imgdata", width = 700, height = 500)
 
-                val params = buildJsonObject { put("include_screenshot", true) }
+                val params =
+                    buildJsonObject {
+                        put("include_screenshot", true)
+                        put("format", "tsv")
+                    }
                 val result = handler.execute(params)
 
                 assertEquals(2, result.content.size)

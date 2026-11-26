@@ -4,6 +4,8 @@ import com.danielealbano.androidremotecontrolmcp.data.model.ServerConfig
 import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfig
 import com.danielealbano.androidremotecontrolmcp.integration.McpIntegrationTestHelper
 import com.danielealbano.androidremotecontrolmcp.mcp.tools.McpToolUtils
+import com.danielealbano.androidremotecontrolmcp.services.accessibility.CompactDiffFormatter
+import com.danielealbano.androidremotecontrolmcp.services.accessibility.CompactScreenDiffCacheImpl
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.CompactTreeFormatter
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.WebViewNodeMerger
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenshotRedactor
@@ -39,6 +41,7 @@ class McpToolRegistrationTest {
             ScreenToolDeps(
                 deps.screenCaptureProvider,
                 CompactTreeFormatter(),
+                CompactDiffFormatter(CompactTreeFormatter(), CompactScreenDiffCacheImpl()),
                 deps.screenshotAnnotator,
                 deps.screenshotEncoder,
                 deps.screenStateSnapshotCache,
