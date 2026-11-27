@@ -70,6 +70,7 @@
     <string name="mcp_tool_open_notifications">Open Notifications</string>
     <string name="mcp_tool_open_quick_settings">Open Quick Settings</string>
     <string name="mcp_tool_dismiss_keyboard">Dismiss Keyboard</string>
+    <string name="mcp_tool_wake_screen">Wake Screen</string>
     <string name="mcp_tool_tap">Tap</string>
     <string name="mcp_tool_long_press">Long Press</string>
     <string name="mcp_tool_double_tap">Double Tap</string>
@@ -210,6 +211,8 @@
     <string name="config_tool_call_indicator_description">Display a privacy-safe overlay while the MCP controls this device.</string>
     <string name="config_compact_screen_diff_label">Compact screen diff</string>
     <string name="config_compact_screen_diff_description">Default get_screen_state to a compact numbered list with incremental line diffs instead of full TSV.</string>
+    <string name="config_keep_awake_label">Keep CPU &amp; Wi-Fi awake</string>
+    <string name="config_keep_awake_description">Hold a partial wake lock and Wi-Fi lock while the server is running so it stays reachable with the screen off.</string>
     <string name="config_https_enabled_label">Enable HTTPS</string>
     <string name="config_certificate_title">HTTPS Certificate</string>
     <string name="config_cert_auto_generated">Auto-generated self-signed</string>

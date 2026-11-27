@@ -285,6 +285,12 @@ class MainViewModel
             }
         }
 
+        fun updateKeepAwakeEnabled(enabled: Boolean) {
+            viewModelScope.launch(ioDispatcher) {
+                settingsRepository.updateKeepAwakeEnabled(enabled)
+            }
+        }
+
         fun updateHttpsEnabled(enabled: Boolean) {
             viewModelScope.launch(ioDispatcher) {
                 settingsRepository.updateHttpsEnabled(enabled)

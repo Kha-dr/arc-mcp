@@ -36,6 +36,7 @@ import com.danielealbano.androidremotecontrolmcp.privacy.PseudonymStore
 import com.danielealbano.androidremotecontrolmcp.privacy.ner.NerCache
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.ScreenStateSnapshotCache
 import com.danielealbano.androidremotecontrolmcp.services.notifications.McpNotificationListenerService
+import com.danielealbano.androidremotecontrolmcp.services.power.ServerWakeLockManager
 import com.danielealbano.androidremotecontrolmcp.services.sharing.EphemeralFileLinkService
 import com.danielealbano.androidremotecontrolmcp.services.shell.ShellLifecycle
 import com.danielealbano.androidremotecontrolmcp.services.tunnel.TunnelManager
@@ -114,6 +115,8 @@ class McpServerService : Service() {
     @Inject lateinit var nerCache: NerCache
 
     @Inject lateinit var shellLifecycle: ShellLifecycle
+
+    @Inject lateinit var serverWakeLockManager: ServerWakeLockManager
 
     /** Config of the currently running server; used to build capability-link base URLs. */
     @Volatile
@@ -274,6 +277,7 @@ class McpServerService : Service() {
                     localhostTunnelPort = listenerRules.tunnelListenerPort(config),
                 )
             mcpServer?.start()
+            acquireWakeLockIfEnabled(config)
 
             // Warm the geolocation DB off the request path so the first /authorize doesn't pay the
             // one-time gzip-inflate + mmap cost. Best-effort; a failure just leaves it lazy.
@@ -353,9 +357,16 @@ class McpServerService : Service() {
             // A start cancelled by a teardown is not a start failure.
             currentCoroutineContext().ensureActive()
             Log.e(TAG, "Failed to start MCP server", e)
+            serverWakeLockManager.release()
             // Free for a new start before the Error is published: the UI may start again as soon as it sees it
             serverActive.set(false)
             updateStatus(ServerStatus.Error(e.message ?: "Unknown error starting server"))
+        }
+    }
+
+    private fun acquireWakeLockIfEnabled(config: ServerConfig) {
+        if (config.keepAwakeEnabled) {
+            serverWakeLockManager.acquire()
         }
     }
 
@@ -420,6 +431,7 @@ class McpServerService : Service() {
             Log.e(TAG, "Error during server shutdown", e)
         }
         mcpServer = null
+        serverWakeLockManager.release()
         serverActive.set(false)
         shellLifecycle.onServerStop()
 

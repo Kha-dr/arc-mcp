@@ -83,6 +83,7 @@ import com.danielealbano.androidremotecontrolmcp.services.camera.CameraProvider
 import com.danielealbano.androidremotecontrolmcp.services.intents.IntentDispatcher
 import com.danielealbano.androidremotecontrolmcp.services.location.LocationProvider
 import com.danielealbano.androidremotecontrolmcp.services.notifications.NotificationProvider
+import com.danielealbano.androidremotecontrolmcp.services.power.ScreenWakeManager
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.NodeImageCropper
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenCaptureProvider
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenshotAnnotator
@@ -316,6 +317,7 @@ object McpIntegrationTestHelper {
             deps.accessibilityServiceProvider,
             toolNamePrefix,
             perms,
+            deps.screenWakeManager,
         )
         registerTouchActionTools(registrar, deps.actionExecutor, toolNamePrefix, perms)
         registerGestureTools(registrar, deps.actionExecutor, toolNamePrefix, perms)
@@ -680,4 +682,5 @@ data class MockDependencies(
     val inFlightToolCalls: InFlightToolCalls = InFlightToolCalls(),
     val shellToolContext: ShellToolContext =
         ShellToolContext(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), "/scratch"),
+    val screenWakeManager: ScreenWakeManager = mockk(relaxed = true),
 )

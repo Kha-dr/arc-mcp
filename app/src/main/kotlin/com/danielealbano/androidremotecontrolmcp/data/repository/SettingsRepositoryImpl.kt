@@ -53,6 +53,7 @@ private val AUTO_START_KEY = booleanPreferencesKey("auto_start_on_boot")
 private val HIDE_FROM_RECENTS_KEY = booleanPreferencesKey("hide_from_recents")
 private val TOOL_CALL_INDICATOR_ENABLED_KEY = booleanPreferencesKey("tool_call_indicator_enabled")
 private val COMPACT_SCREEN_DIFF_ENABLED_KEY = booleanPreferencesKey("compact_screen_diff_enabled")
+private val KEEP_AWAKE_ENABLED_KEY = booleanPreferencesKey("keep_awake_enabled")
 private val SERVER_RUNNING_KEY = booleanPreferencesKey("server_running")
 private val HTTPS_ENABLED_KEY = booleanPreferencesKey("https_enabled")
 private val CERTIFICATE_SOURCE_KEY = stringPreferencesKey("certificate_source")
@@ -118,6 +119,7 @@ private fun mapPreferencesToServerConfig(prefs: Preferences): ServerConfig {
         autoStartOnBoot = prefs[AUTO_START_KEY] ?: false,
         toolCallIndicatorEnabled = prefs[TOOL_CALL_INDICATOR_ENABLED_KEY] ?: true,
         compactScreenDiffEnabled = prefs[COMPACT_SCREEN_DIFF_ENABLED_KEY] ?: true,
+        keepAwakeEnabled = prefs[KEEP_AWAKE_ENABLED_KEY] ?: true,
         httpsEnabled = prefs[HTTPS_ENABLED_KEY] ?: false,
         certificateSource =
             CertificateSource.entries.firstOrNull { it.name == certificateSourceName }
@@ -472,6 +474,14 @@ class SettingsRepositoryImpl
                 val old = prefs[COMPACT_SCREEN_DIFF_ENABLED_KEY] ?: true
                 prefs[COMPACT_SCREEN_DIFF_ENABLED_KEY] = enabled
                 logToggle("compact_screen_diff", old, enabled, "Compact screen diff")
+            }
+        }
+
+        override suspend fun updateKeepAwakeEnabled(enabled: Boolean) {
+            dataStore.edit { prefs ->
+                val old = prefs[KEEP_AWAKE_ENABLED_KEY] ?: true
+                prefs[KEEP_AWAKE_ENABLED_KEY] = enabled
+                logToggle("keep_awake", old, enabled, "Keep CPU & Wi-Fi awake")
             }
         }
 

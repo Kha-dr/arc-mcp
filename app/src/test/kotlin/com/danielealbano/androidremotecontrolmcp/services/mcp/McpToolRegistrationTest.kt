@@ -37,6 +37,7 @@ class McpToolRegistrationTest {
                 deps.elementFinder,
                 deps.nodeCache,
                 deps.typeInputController,
+                deps.screenWakeManager,
             ),
             ScreenToolDeps(
                 deps.screenCaptureProvider,

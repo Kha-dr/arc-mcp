@@ -18,6 +18,7 @@ import com.danielealbano.androidremotecontrolmcp.services.camera.CameraProvider
 import com.danielealbano.androidremotecontrolmcp.services.intents.IntentDispatcher
 import com.danielealbano.androidremotecontrolmcp.services.location.LocationProvider
 import com.danielealbano.androidremotecontrolmcp.services.notifications.NotificationProvider
+import com.danielealbano.androidremotecontrolmcp.services.power.ScreenWakeManager
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.NodeImageCropper
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenCaptureProvider
 import com.danielealbano.androidremotecontrolmcp.services.screencapture.ScreenshotAnnotator
@@ -42,6 +43,7 @@ class AccessibilityToolDeps
         val elementFinder: ElementFinder,
         val nodeCache: AccessibilityNodeCache,
         val typeInputController: TypeInputController,
+        val screenWakeManager: ScreenWakeManager,
     )
 
 /** What the screen introspection tools capture and format with. */

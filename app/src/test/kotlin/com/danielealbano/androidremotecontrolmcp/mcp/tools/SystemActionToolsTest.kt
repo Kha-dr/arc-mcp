@@ -3,6 +3,7 @@ package com.danielealbano.androidremotecontrolmcp.mcp.tools
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityServiceProvider
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.ActionExecutor
+import com.danielealbano.androidremotecontrolmcp.services.power.ScreenWakeManager
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -348,6 +349,55 @@ class SystemActionToolsTest {
                         handler.execute(null)
                     }
                 assertTrue(exception.message!!.contains("Failed to dismiss keyboard"))
+            }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    // wake_screen
+    // ─────────────────────────────────────────────────────────────────────
+
+    @Nested
+    @DisplayName("WakeScreenHandler")
+    inner class WakeScreenTests {
+        private val mockScreenWakeManager = mockk<ScreenWakeManager>()
+        private lateinit var handler: WakeScreenHandler
+
+        @BeforeEach
+        fun setUp() {
+            handler = WakeScreenHandler(mockScreenWakeManager)
+        }
+
+        @Test
+        @DisplayName("returns already awake when screen is interactive")
+        fun returnsAlreadyAwakeWhenInteractive() =
+            runTest {
+                every { mockScreenWakeManager.isScreenInteractive() } returns true
+
+                val result = handler.execute(null)
+
+                assertTextContentResponse(result, "Screen is already awake")
+            }
+
+        @Test
+        @DisplayName("wakes screen when screen is off")
+        fun wakesScreenWhenOff() =
+            runTest {
+                every { mockScreenWakeManager.isScreenInteractive() } returns false
+                every { mockScreenWakeManager.wakeScreen() } returns true
+
+                val result = handler.execute(null)
+
+                assertTextContentResponse(result, "Screen woken successfully")
+            }
+
+        @Test
+        @DisplayName("throws ActionFailed when wakeScreen returns false")
+        fun throwsActionFailedWhenWakeFails() =
+            runTest {
+                every { mockScreenWakeManager.isScreenInteractive() } returns false
+                every { mockScreenWakeManager.wakeScreen() } returns false
+
+                assertThrows<McpToolException.ActionFailed> { handler.execute(null) }
             }
     }
 }

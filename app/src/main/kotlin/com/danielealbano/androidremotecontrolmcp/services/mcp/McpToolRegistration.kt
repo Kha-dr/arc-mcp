@@ -104,6 +104,7 @@ class McpToolRegistration
                 a.accessibilityServiceProvider,
                 toolNamePrefix,
                 perms,
+                a.screenWakeManager,
             )
             registerTouchActionTools(registrar, a.actionExecutor, toolNamePrefix, perms)
             registerGestureTools(registrar, a.actionExecutor, toolNamePrefix, perms)

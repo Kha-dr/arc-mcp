@@ -6,6 +6,7 @@ import com.danielealbano.androidremotecontrolmcp.data.model.ToolPermissionsConfi
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityServiceProvider
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.ActionExecutor
+import com.danielealbano.androidremotecontrolmcp.services.power.ScreenWakeManager
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
@@ -352,6 +353,55 @@ class DismissKeyboardHandler
     }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// wake_screen
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * MCP tool handler for `wake_screen`.
+ *
+ * Wakes the device display if the screen is currently off.
+ */
+class WakeScreenHandler
+    @Inject
+    constructor(
+        private val screenWakeManager: ScreenWakeManager,
+    ) {
+        @Suppress("UnusedParameter")
+        suspend fun execute(arguments: JsonObject?): CallToolResult {
+            if (screenWakeManager.isScreenInteractive()) {
+                return McpToolUtils.textResult("Screen is already awake")
+            }
+            if (screenWakeManager.wakeScreen()) {
+                return McpToolUtils.textResult("Screen woken successfully")
+            }
+            throw McpToolException.ActionFailed("Failed to wake screen")
+        }
+
+        fun register(
+            registrar: LoggedToolRegistrar,
+            toolNamePrefix: String,
+        ) {
+            registrar.addTool(
+                toolName = TOOL_NAME,
+                name = "$toolNamePrefix$TOOL_NAME",
+                description =
+                    "Wakes the device display if the screen is off. " +
+                        "Note: does not bypass a PIN/password lock screen; works best with Screen Lock set to " +
+                        "None or Swipe.",
+                inputSchema =
+                    ToolSchema(
+                        properties = buildJsonObject {},
+                        required = listOf(),
+                    ),
+            ) { request -> execute(request.arguments) }
+        }
+
+        companion object {
+            const val TOOL_NAME = "wake_screen"
+        }
+    }
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Registration function
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -360,12 +410,14 @@ class DismissKeyboardHandler
  *
  * Called from [McpServerService.startServer] during server startup.
  */
+@Suppress("LongParameterList")
 fun registerSystemActionTools(
     registrar: LoggedToolRegistrar,
     actionExecutor: ActionExecutor,
     accessibilityServiceProvider: AccessibilityServiceProvider,
     toolNamePrefix: String,
     perms: ToolPermissionsConfig,
+    screenWakeManager: ScreenWakeManager? = null,
 ) {
     if (perms.isToolEnabled(PressBackHandler.TOOL_NAME)) {
         PressBackHandler(actionExecutor, accessibilityServiceProvider).register(registrar, toolNamePrefix)
@@ -384,5 +436,8 @@ fun registerSystemActionTools(
     }
     if (perms.isToolEnabled(DismissKeyboardHandler.TOOL_NAME)) {
         DismissKeyboardHandler(actionExecutor, accessibilityServiceProvider).register(registrar, toolNamePrefix)
+    }
+    if (screenWakeManager != null && perms.isToolEnabled(WakeScreenHandler.TOOL_NAME)) {
+        WakeScreenHandler(screenWakeManager).register(registrar, toolNamePrefix)
     }
 }

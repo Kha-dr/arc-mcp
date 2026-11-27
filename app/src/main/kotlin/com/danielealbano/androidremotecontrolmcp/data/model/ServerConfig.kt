@@ -41,6 +41,7 @@ package com.danielealbano.androidremotecontrolmcp.data.model
  *   share links (empty = auto-detect from the request).
  * @property hideFromRecents Whether to exclude the app from Android's Recent Apps / Overview screen.
  * @property compactScreenDiffEnabled Whether `get_screen_state` defaults to `compact_diff` instead of `tsv`.
+ * @property keepAwakeEnabled Whether to hold a partial wake lock and Wi-Fi lock while the server runs.
  */
 data class ServerConfig(
     val port: Int = DEFAULT_PORT,
@@ -71,6 +72,7 @@ data class ServerConfig(
     val privacyModeConfig: PrivacyModeConfig = PrivacyModeConfig(),
     val hideFromRecents: Boolean = false,
     val compactScreenDiffEnabled: Boolean = true,
+    val keepAwakeEnabled: Boolean = true,
     val shellConfig: ShellConfig = ShellConfig(),
 ) {
     /** The address the main listener binds to. */
