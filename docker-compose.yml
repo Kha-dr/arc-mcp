@@ -1,0 +1,14 @@
+services:
+  android-build:
+    image: ghcr.io/cirruslabs/android-sdk:34
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+      - gradle-cache:/root/.gradle
+      - android-sdk:/opt/android-sdk-linux
+    environment:
+      - GRADLE_USER_HOME=/root/.gradle
+
+volumes:
+  gradle-cache:
+  android-sdk:

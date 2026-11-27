@@ -90,14 +90,7 @@ class AdbServiceTrampolineActivityTest {
 
         @Test
         fun `handle enroll-tunnel is ignored while the server runs`() {
-            prepare(
-                ServerStatus.Running(
-                    port = 8080,
-                    bindingAddress = "127.0.0.1",
-                    oauthEnabled = true,
-                    publicUrlOverride = "",
-                ),
-            )
+            prepare(ServerStatus.Running(port = 8080, bindingAddress = "127.0.0.1"))
 
             activity.handle(AdbServiceTrampolineActivity.ACTION_VALUE_ENROLL_TUNNEL)
 
