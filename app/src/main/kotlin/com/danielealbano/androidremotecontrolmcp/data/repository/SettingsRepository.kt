@@ -130,6 +130,9 @@ interface SettingsRepository :
     /** Enables or disables the on-device MCP tool-call activity indicator. */
     suspend fun updateToolCallIndicatorEnabled(enabled: Boolean)
 
+    /** Enables or disables `compact_diff` as the default `get_screen_state` output format. */
+    suspend fun updateCompactScreenDiffEnabled(enabled: Boolean)
+
     /**
      * Observes the persisted server-running intent flag (`true` after ACTION_START, `false` after
      * ACTION_STOP). Used by restart triggers to decide whether to bring the MCP server back up.

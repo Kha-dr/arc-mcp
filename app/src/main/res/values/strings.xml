@@ -141,12 +141,22 @@
 
     <!-- About Screen -->
     <string name="about_version">v%1$s</string>
-    <string name="about_author_section">Author</string>
+    <string name="about_fork_notes">Android 11+ (API 30+) FOSS fork with compact incremental screen diffing, maintained by Abdul Kadir Jaelani (Kha-dr).</string>
+    <string name="about_author_section">Credits</string>
+    <string name="about_credit_arc_title">Android Remote Control MCP</string>
+    <string name="about_credit_arc_role">Original project &amp; upstream codebase by Daniele Salvatore Albano</string>
     <string name="about_author_name">Daniele Salvatore Albano</string>
     <string name="about_author_linkedin">linkedin.com/in/danielesalvatorealbano</string>
     <string name="about_author_x">x.com/daniele_dll</string>
+    <string name="about_credit_android_agent_title">android-agent</string>
+    <string name="about_credit_android_agent_role">Compact numbered list &amp; incremental screen diffing design by nebigoktug</string>
+    <string name="about_credit_android_agent_link">github.com/nebigoktug/android-agent</string>
+    <string name="about_credit_fork_title">Fork Maintainer</string>
+    <string name="about_credit_fork_role">Android 11+ port, compact screen diff integration &amp; FOSS build by Abdul Kadir Jaelani</string>
+    <string name="about_credit_fork_link">github.com/Kha-dr</string>
     <string name="about_links_section">Links</string>
     <string name="about_link_github">GitHub Repository</string>
+    <string name="about_link_upstream_github">Upstream Repository</string>
     <string name="about_link_license">GNU GPLv3 or later</string>
     <string name="about_link_third_party_licenses">Third-party licenses</string>
     <string name="about_link_issues">Report an Issue</string>
@@ -198,6 +208,8 @@
     <string name="config_hide_from_recents_description">Exclude the app from Android\'s recent apps overview.</string>
     <string name="config_tool_call_indicator_label">Show tool-call indicator</string>
     <string name="config_tool_call_indicator_description">Display a privacy-safe overlay while the MCP controls this device.</string>
+    <string name="config_compact_screen_diff_label">Compact screen diff</string>
+    <string name="config_compact_screen_diff_description">Default get_screen_state to a compact numbered list with incremental line diffs instead of full TSV.</string>
     <string name="config_https_enabled_label">Enable HTTPS</string>
     <string name="config_certificate_title">HTTPS Certificate</string>
     <string name="config_cert_auto_generated">Auto-generated self-signed</string>

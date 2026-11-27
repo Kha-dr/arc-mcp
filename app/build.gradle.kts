@@ -277,6 +277,8 @@ android {
     lint {
         // QUERY_ALL_PACKAGES is required for app management tools (list/launch/force-stop)
         disable += "QueryAllPackagesPermission"
+        // Self-distributed FOSS build: direct Doze exemption keeps the MCP server running reliably
+        disable += "BatteryLife"
     }
 
     packaging {

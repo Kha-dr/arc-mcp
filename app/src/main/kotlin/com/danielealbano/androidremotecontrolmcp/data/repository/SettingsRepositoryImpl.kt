@@ -52,6 +52,7 @@ private val JWT_SIGNING_SECRET_KEY = stringPreferencesKey("jwt_signing_secret")
 private val AUTO_START_KEY = booleanPreferencesKey("auto_start_on_boot")
 private val HIDE_FROM_RECENTS_KEY = booleanPreferencesKey("hide_from_recents")
 private val TOOL_CALL_INDICATOR_ENABLED_KEY = booleanPreferencesKey("tool_call_indicator_enabled")
+private val COMPACT_SCREEN_DIFF_ENABLED_KEY = booleanPreferencesKey("compact_screen_diff_enabled")
 private val SERVER_RUNNING_KEY = booleanPreferencesKey("server_running")
 private val HTTPS_ENABLED_KEY = booleanPreferencesKey("https_enabled")
 private val CERTIFICATE_SOURCE_KEY = stringPreferencesKey("certificate_source")
@@ -116,6 +117,7 @@ private fun mapPreferencesToServerConfig(prefs: Preferences): ServerConfig {
         bearerToken = prefs[BEARER_TOKEN_KEY] ?: "",
         autoStartOnBoot = prefs[AUTO_START_KEY] ?: false,
         toolCallIndicatorEnabled = prefs[TOOL_CALL_INDICATOR_ENABLED_KEY] ?: true,
+        compactScreenDiffEnabled = prefs[COMPACT_SCREEN_DIFF_ENABLED_KEY] ?: true,
         httpsEnabled = prefs[HTTPS_ENABLED_KEY] ?: false,
         certificateSource =
             CertificateSource.entries.firstOrNull { it.name == certificateSourceName }
@@ -465,6 +467,14 @@ class SettingsRepositoryImpl
             }
         }
 
+        override suspend fun updateCompactScreenDiffEnabled(enabled: Boolean) {
+            dataStore.edit { prefs ->
+                val old = prefs[COMPACT_SCREEN_DIFF_ENABLED_KEY] ?: true
+                prefs[COMPACT_SCREEN_DIFF_ENABLED_KEY] = enabled
+                logToggle("compact_screen_diff", old, enabled, "Compact screen diff")
+            }
+        }
+
         override val serverRunning: Flow<Boolean> =
             dataStore.data.map { prefs -> prefs[SERVER_RUNNING_KEY] ?: false }
 
@@ -671,7 +681,7 @@ class SettingsRepositoryImpl
             dataStore.data.map { prefs -> prefs[PRIVACY_CARD_DISMISSED_KEY] ?: false }
 
         override val autoUpdateCheckEnabled: Flow<Boolean> =
-            dataStore.data.map { prefs -> prefs[AUTO_UPDATE_CHECK_ENABLED_KEY] ?: true }
+            dataStore.data.map { prefs -> prefs[AUTO_UPDATE_CHECK_ENABLED_KEY] ?: false }
 
         override suspend fun updateAutoUpdateCheckEnabled(enabled: Boolean) {
             dataStore.edit { prefs -> prefs[AUTO_UPDATE_CHECK_ENABLED_KEY] = enabled }

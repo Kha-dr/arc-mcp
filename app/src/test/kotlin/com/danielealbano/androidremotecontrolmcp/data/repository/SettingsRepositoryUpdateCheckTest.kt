@@ -73,15 +73,15 @@ class SettingsRepositoryUpdateCheckTest {
     }
 
     @Test
-    fun `autoUpdateCheckEnabled defaults to true and round-trips`() =
+    fun `autoUpdateCheckEnabled defaults to false and round-trips`() =
         testScope.runTest {
-            assertTrue(repository.autoUpdateCheckEnabled.first())
-
-            repository.updateAutoUpdateCheckEnabled(false)
             assertFalse(repository.autoUpdateCheckEnabled.first())
 
             repository.updateAutoUpdateCheckEnabled(true)
             assertTrue(repository.autoUpdateCheckEnabled.first())
+
+            repository.updateAutoUpdateCheckEnabled(false)
+            assertFalse(repository.autoUpdateCheckEnabled.first())
         }
 
     @Test

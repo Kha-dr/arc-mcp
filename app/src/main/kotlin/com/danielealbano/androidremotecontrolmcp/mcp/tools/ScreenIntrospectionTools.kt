@@ -76,12 +76,15 @@ class GetScreenStateHandler
     ) {
         @Volatile private var includeScreenshotEnabled: Boolean = true
 
+        @Volatile private var defaultCompactDiffEnabled: Boolean = true
+
         suspend fun execute(arguments: JsonObject?): CallToolResult {
             val includeScreenshot = parseIncludeScreenshot(arguments)
             // Validated with a cursor too, although the cursor's page keeps the options of its fresh capture
             val annotate = parseAnnotate(arguments)
             val formatOptions = parseFormatOptions(arguments)
-            val format = parseFormat(arguments)
+            val defaultFormat = if (defaultCompactDiffEnabled) FORMAT_COMPACT_DIFF else FORMAT_TSV
+            val format = parseFormat(arguments, defaultFormat)
             val full = McpToolUtils.optionalBoolean(arguments, PARAM_FULL, false)
             val cursorElement = arguments?.get("cursor")
             // Absent, JSON null, or a blank string ⇒ fresh cursorless capture (settled behavior 1).
@@ -316,8 +319,11 @@ class GetScreenStateHandler
             registrar: LoggedToolRegistrar,
             toolNamePrefix: String,
             includeScreenshotParamEnabled: Boolean = true,
+            defaultCompactDiffEnabled: Boolean = true,
         ) {
             includeScreenshotEnabled = includeScreenshotParamEnabled
+            this.defaultCompactDiffEnabled = defaultCompactDiffEnabled
+            val defaultFormat = if (defaultCompactDiffEnabled) FORMAT_COMPACT_DIFF else FORMAT_TSV
             registrar.addTool(
                 toolName = TOOL_NAME,
                 name = "$toolNamePrefix$TOOL_NAME",
@@ -340,7 +346,7 @@ class GetScreenStateHandler
                         "Set include_offscreen=false to list on-screen nodes only.",
                 inputSchema =
                     ToolSchema(
-                        properties = getScreenStateProperties(includeScreenshotParamEnabled),
+                        properties = getScreenStateProperties(includeScreenshotParamEnabled, defaultFormat),
                         required = emptyList(),
                     ),
             ) { request -> execute(request.arguments) }
@@ -407,6 +413,7 @@ fun registerScreenIntrospectionTools(
     nodeImageCropper: NodeImageCropper,
     toolNamePrefix: String,
     perms: ToolPermissionsConfig,
+    defaultCompactDiffEnabled: Boolean = true,
 ) {
     if (perms.isToolEnabled(GetScreenStateHandler.TOOL_NAME)) {
         GetScreenStateHandler(
@@ -426,6 +433,7 @@ fun registerScreenIntrospectionTools(
             registrar,
             toolNamePrefix,
             includeScreenshotParamEnabled = perms.isParamEnabled(GetScreenStateHandler.TOOL_NAME, "include_screenshot"),
+            defaultCompactDiffEnabled = defaultCompactDiffEnabled,
         )
     }
     if (perms.isToolEnabled(GetNodeScreenshotsTool.TOOL_NAME)) {
@@ -445,12 +453,15 @@ fun registerScreenIntrospectionTools(
     }
 }
 
-private fun parseFormat(arguments: JsonObject?): String {
+private fun parseFormat(
+    arguments: JsonObject?,
+    defaultFormat: String = GetScreenStateHandler.FORMAT_COMPACT_DIFF,
+): String {
     val format =
         McpToolUtils.optionalString(
             arguments,
             GetScreenStateHandler.PARAM_FORMAT,
-            GetScreenStateHandler.FORMAT_COMPACT_DIFF,
+            defaultFormat,
         )
     if (format != GetScreenStateHandler.FORMAT_COMPACT_DIFF && format != GetScreenStateHandler.FORMAT_TSV) {
         throw McpToolException.InvalidParams(
@@ -472,7 +483,10 @@ private fun parseFormatOptions(arguments: JsonObject?): ScreenStateFormatOptions
  * The `get_screen_state` input properties. `include_screenshot` and `annotate` are listed only while the
  * `include_screenshot` parameter is enabled in the tool permissions.
  */
-private fun getScreenStateProperties(includeScreenshotParamEnabled: Boolean): JsonObject =
+private fun getScreenStateProperties(
+    includeScreenshotParamEnabled: Boolean,
+    defaultFormat: String = GetScreenStateHandler.FORMAT_COMPACT_DIFF,
+): JsonObject =
     buildJsonObject {
         if (includeScreenshotParamEnabled) {
             putScreenshotProperties()
@@ -507,7 +521,7 @@ private fun getScreenStateProperties(includeScreenshotParamEnabled: Boolean): Js
             )
             put("default", true)
         }
-        putCompactDiffProperties()
+        putCompactDiffProperties(defaultFormat)
     }
 
 private fun JsonObjectBuilder.putScreenshotProperties() {
@@ -531,15 +545,15 @@ private fun JsonObjectBuilder.putScreenshotProperties() {
     }
 }
 
-private fun JsonObjectBuilder.putCompactDiffProperties() {
+private fun JsonObjectBuilder.putCompactDiffProperties(defaultFormat: String) {
     putJsonObject(GetScreenStateHandler.PARAM_FORMAT) {
         put("type", "string")
         put(
             "description",
-            "Output format: 'compact_diff' (default, concise numbered list with incremental diffing) " +
+            "Output format: 'compact_diff' (concise numbered list with incremental diffing) " +
                 "or 'tsv' (full TSV table with hierarchy and pagination).",
         )
-        put("default", GetScreenStateHandler.FORMAT_COMPACT_DIFF)
+        put("default", defaultFormat)
     }
     putJsonObject(GetScreenStateHandler.PARAM_FULL) {
         put("type", "boolean")

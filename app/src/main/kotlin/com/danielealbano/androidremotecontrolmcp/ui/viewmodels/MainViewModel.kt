@@ -279,6 +279,12 @@ class MainViewModel
             }
         }
 
+        fun updateCompactScreenDiffEnabled(enabled: Boolean) {
+            viewModelScope.launch(ioDispatcher) {
+                settingsRepository.updateCompactScreenDiffEnabled(enabled)
+            }
+        }
+
         fun updateHttpsEnabled(enabled: Boolean) {
             viewModelScope.launch(ioDispatcher) {
                 settingsRepository.updateHttpsEnabled(enabled)

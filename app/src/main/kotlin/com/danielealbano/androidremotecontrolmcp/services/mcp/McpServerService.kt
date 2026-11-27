@@ -249,7 +249,8 @@ class McpServerService : Service() {
                 effectivePerms,
                 config.fileSizeLimitMb,
                 config.toolCallIndicatorEnabled,
-                currentBaseUrl,
+                compactScreenDiffEnabled = config.compactScreenDiffEnabled,
+                currentBaseUrl = currentBaseUrl,
             )
 
             // Create and start the Ktor server

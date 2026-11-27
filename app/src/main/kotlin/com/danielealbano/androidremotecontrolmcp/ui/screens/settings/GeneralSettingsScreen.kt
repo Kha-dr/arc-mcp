@@ -225,6 +225,38 @@ fun GeneralSettingsScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            // Compact Screen Diff Toggle
+            Row(
+                modifier =
+                    Modifier.fillMaxWidth().toggleable(
+                        value = serverConfig.compactScreenDiffEnabled,
+                        enabled = isEnabled,
+                        role = Role.Switch,
+                        onValueChange = viewModel::updateCompactScreenDiffEnabled,
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.config_compact_screen_diff_label),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Text(
+                        text = stringResource(R.string.config_compact_screen_diff_description),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = serverConfig.compactScreenDiffEnabled,
+                    onCheckedChange = null,
+                    enabled = isEnabled,
+                    modifier = Modifier.minimumInteractiveComponentSize(),
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
             // Auto-Start Toggle
             Row(
                 modifier =

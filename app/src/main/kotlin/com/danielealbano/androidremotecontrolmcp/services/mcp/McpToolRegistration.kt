@@ -42,12 +42,14 @@ class McpToolRegistration
         private val shell: ShellToolDeps,
     ) {
         /** Registers every MCP tool on [server]; [currentBaseUrl] is the URL the sharing tools hand out. */
+        @Suppress("LongParameterList")
         fun registerAll(
             server: Server,
             toolNamePrefix: String,
             perms: ToolPermissionsConfig,
             fileSizeLimitMb: Int,
             toolCallIndicatorEnabled: Boolean,
+            compactScreenDiffEnabled: Boolean = true,
             currentBaseUrl: () -> String,
         ) {
             val toolCallIndicator = ReferenceCountedToolCallIndicator(AccessibilityToolCallIndicator())
@@ -59,7 +61,7 @@ class McpToolRegistration
                     toolCallIndicator,
                     inFlightToolCalls,
                 )
-            registerAccessibilityToolBundle(registrar, toolNamePrefix, perms)
+            registerAccessibilityToolBundle(registrar, toolNamePrefix, perms, compactScreenDiffEnabled)
             val d = device
             registerFileTools(registrar, d.storageLocationProvider, d.fileOperationProvider, toolNamePrefix, perms)
             registerAppManagementTools(registrar, d.appManager, privacy.privacyToolGate, toolNamePrefix, perms)
@@ -92,9 +94,10 @@ class McpToolRegistration
             registrar: LoggedToolRegistrar,
             toolNamePrefix: String,
             perms: ToolPermissionsConfig,
+            compactScreenDiffEnabled: Boolean,
         ) {
             val a = accessibility
-            registerScreenTools(registrar, toolNamePrefix, perms)
+            registerScreenTools(registrar, toolNamePrefix, perms, compactScreenDiffEnabled)
             registerSystemActionTools(
                 registrar,
                 a.actionExecutor,
@@ -147,6 +150,7 @@ class McpToolRegistration
             registrar: LoggedToolRegistrar,
             toolNamePrefix: String,
             perms: ToolPermissionsConfig,
+            compactScreenDiffEnabled: Boolean,
         ) {
             registerScreenIntrospectionTools(
                 registrar,
@@ -166,6 +170,7 @@ class McpToolRegistration
                 screen.nodeImageCropper,
                 toolNamePrefix,
                 perms,
+                defaultCompactDiffEnabled = compactScreenDiffEnabled,
             )
         }
 

@@ -40,6 +40,7 @@ package com.danielealbano.androidremotecontrolmcp.data.model
  * @property publicUrlOverride Optional public base URL that pins the host used for OAuth metadata and
  *   share links (empty = auto-detect from the request).
  * @property hideFromRecents Whether to exclude the app from Android's Recent Apps / Overview screen.
+ * @property compactScreenDiffEnabled Whether `get_screen_state` defaults to `compact_diff` instead of `tsv`.
  */
 data class ServerConfig(
     val port: Int = DEFAULT_PORT,
@@ -69,6 +70,7 @@ data class ServerConfig(
     val toolPermissionsConfig: ToolPermissionsConfig = ToolPermissionsConfig(),
     val privacyModeConfig: PrivacyModeConfig = PrivacyModeConfig(),
     val hideFromRecents: Boolean = false,
+    val compactScreenDiffEnabled: Boolean = true,
     val shellConfig: ShellConfig = ShellConfig(),
 ) {
     /** The address the main listener binds to. */

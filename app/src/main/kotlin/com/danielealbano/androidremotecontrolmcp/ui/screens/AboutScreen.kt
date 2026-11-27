@@ -11,7 +11,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -29,19 +27,14 @@ import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.ReportProblem
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,29 +43,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.danielealbano.androidremotecontrolmcp.BuildConfig
 import com.danielealbano.androidremotecontrolmcp.R
 import com.danielealbano.androidremotecontrolmcp.ui.components.TopBarTitle
-import com.danielealbano.androidremotecontrolmcp.ui.components.rememberChangedSinceShown
-import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.UpdateCheckUiState
-import com.danielealbano.androidremotecontrolmcp.ui.viewmodels.UpdateViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AboutScreen(
-    modifier: Modifier = Modifier,
-    updateViewModel: UpdateViewModel = hiltViewModel(),
-) {
+fun AboutScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
 
     val openLink = stringResource(R.string.a11y_action_open_link)
@@ -88,7 +67,7 @@ fun AboutScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(16.dp),
         ) {
-            // App icon + name + version
+            // App icon + name + version + fork summary
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -121,26 +100,20 @@ fun AboutScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = stringResource(R.string.about_fork_notes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
             }
 
             Spacer(Modifier.height(24.dp))
             HorizontalDivider()
             Spacer(Modifier.height(16.dp))
 
-            // Updates section
-            UpdateSettingsSection(
-                viewModel = updateViewModel,
-                onOpenUrl = { url ->
-                    // No-op if the device has no browser to handle ACTION_VIEW (never crash).
-                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-                },
-            )
-
-            Spacer(Modifier.height(24.dp))
-            HorizontalDivider()
-            Spacer(Modifier.height(16.dp))
-
-            // Author section
+            // Credits section
             Text(
                 text = stringResource(R.string.about_author_section),
                 style = MaterialTheme.typography.titleMedium,
@@ -148,8 +121,13 @@ fun AboutScreen(
             Spacer(Modifier.height(8.dp))
 
             Text(
-                text = stringResource(R.string.about_author_name),
+                text = stringResource(R.string.about_credit_arc_title),
                 style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                text = stringResource(R.string.about_credit_arc_role),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(4.dp))
 
@@ -178,6 +156,58 @@ fun AboutScreen(
                     },
             )
 
+            Spacer(Modifier.height(12.dp))
+
+            Text(
+                text = stringResource(R.string.about_credit_android_agent_title),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                text = stringResource(R.string.about_credit_android_agent_role),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(4.dp))
+
+            Text(
+                text = stringResource(R.string.about_credit_android_agent_link),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier =
+                    Modifier.clickable(onClickLabel = openLink) {
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AboutLinks.ANDROID_AGENT_URL)))
+                        }
+                    },
+            )
+
+            Spacer(Modifier.height(12.dp))
+
+            Text(
+                text = stringResource(R.string.about_credit_fork_title),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                text = stringResource(R.string.about_credit_fork_role),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(4.dp))
+
+            Text(
+                text = stringResource(R.string.about_credit_fork_link),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier =
+                    Modifier.clickable(onClickLabel = openLink) {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse(AboutLinks.MAINTAINER_GITHUB_URL)),
+                            )
+                        }
+                    },
+            )
+
             Spacer(Modifier.height(16.dp))
             HorizontalDivider()
             Spacer(Modifier.height(16.dp))
@@ -190,6 +220,7 @@ fun AboutScreen(
             Spacer(Modifier.height(8.dp))
 
             AboutLinkItem(R.string.about_link_github, Icons.Default.Code, AboutLinks.GITHUB_URL)
+            AboutLinkItem(R.string.about_link_upstream_github, Icons.Default.Code, AboutLinks.UPSTREAM_GITHUB_URL)
             AboutLinkItem(R.string.about_link_license, Icons.Default.Description, AboutLinks.LICENSE_URL)
             AboutLinkItem(
                 R.string.about_link_third_party_licenses,
@@ -269,112 +300,4 @@ private fun AboutLinkItem(
                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
             },
     )
-}
-
-@Composable
-private fun UpdateSettingsSection(
-    viewModel: UpdateViewModel,
-    onOpenUrl: (String) -> Unit,
-) {
-    val autoCheckEnabled by viewModel.autoCheckEnabled.collectAsStateWithLifecycle()
-    val checkState by viewModel.checkState.collectAsStateWithLifecycle()
-
-    Text(
-        text = stringResource(R.string.about_updates_section),
-        style = MaterialTheme.typography.titleMedium,
-    )
-    Spacer(Modifier.height(8.dp))
-
-    Row(
-        modifier =
-            Modifier.toggleable(
-                value = autoCheckEnabled,
-                role = Role.Switch,
-                onValueChange = viewModel::setAutoCheckEnabled,
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = stringResource(R.string.about_auto_update_label),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.weight(1f),
-        )
-        Switch(
-            checked = autoCheckEnabled,
-            onCheckedChange = null,
-            modifier = Modifier.minimumInteractiveComponentSize(),
-        )
-    }
-
-    Spacer(Modifier.height(8.dp))
-    OutlinedButton(
-        onClick = viewModel::checkNow,
-        enabled = checkState !is UpdateCheckUiState.Checking,
-    ) {
-        if (checkState is UpdateCheckUiState.Checking) {
-            val checking = stringResource(R.string.about_update_checking)
-            CircularProgressIndicator(
-                modifier = Modifier.size(18.dp).semantics { contentDescription = checking },
-                strokeWidth = 2.dp,
-            )
-        } else {
-            Text(stringResource(R.string.about_check_updates_button))
-        }
-    }
-
-    UpdateCheckStatusText(state = checkState, onOpenUrl = onOpenUrl)
-}
-
-@Composable
-private fun UpdateCheckStatusText(
-    state: UpdateCheckUiState,
-    onOpenUrl: (String) -> Unit,
-) {
-    val found = state as? UpdateCheckUiState.UpdateFound
-    val message =
-        when (state) {
-            is UpdateCheckUiState.UpdateFound -> stringResource(R.string.about_update_found, state.update.versionName)
-            UpdateCheckUiState.UpToDate -> stringResource(R.string.about_update_up_to_date)
-            UpdateCheckUiState.Failed -> stringResource(R.string.about_update_check_failed)
-            UpdateCheckUiState.DevBuild -> stringResource(R.string.about_update_dev_build)
-            else -> null
-        }
-    if (message != null) {
-        Spacer(Modifier.height(8.dp))
-    }
-    // Read as one node carrying the result itself, spoken without the sighted "tap" hint. A polite live region from
-    // the first change on (rememberChangedSinceShown), so a new result is announced and coming back to About reads
-    // nothing extra. While there is no result (every check goes through Checking) the node is empty and not exposed;
-    // when the result appears, Compose reports a subtree change from this node, and TalkBack announces a live-region
-    // node's content on any content change from it. The click goes before the clearing modifier: semantics are
-    // collected from the end of the chain back, and clearAndSetSemantics drops what comes after it.
-    val spoken =
-        if (found != null) stringResource(R.string.about_update_found_spoken, found.update.versionName) else message
-    val announceChanges = rememberChangedSinceShown(spoken)
-    val openLink = stringResource(R.string.a11y_action_open_link)
-    Box(
-        modifier =
-            Modifier
-                .then(
-                    if (found != null) {
-                        Modifier.clickable(onClickLabel = openLink) { onOpenUrl(found.update.releaseUrl) }
-                    } else {
-                        Modifier
-                    },
-                ).clearAndSetSemantics {
-                    spoken?.let { contentDescription = it }
-                    if (announceChanges) {
-                        liveRegion = LiveRegionMode.Polite
-                    }
-                },
-    ) {
-        if (message != null) {
-            val colors = MaterialTheme.colorScheme
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (found != null) colors.primary else colors.onSurfaceVariant,
-            )
-        }
-    }
 }
