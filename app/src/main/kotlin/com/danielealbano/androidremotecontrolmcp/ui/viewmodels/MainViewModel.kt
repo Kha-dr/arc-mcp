@@ -399,6 +399,12 @@ class MainViewModel
             }
         }
 
+        fun updateCloudflareTunnelHttp2(enabled: Boolean) {
+            viewModelScope.launch(ioDispatcher) {
+                settingsRepository.updateCloudflareTunnelHttp2(enabled)
+            }
+        }
+
         @Suppress("TooGenericExceptionCaught")
         fun refreshStorageLocations() {
             viewModelScope.launch(ioDispatcher) {

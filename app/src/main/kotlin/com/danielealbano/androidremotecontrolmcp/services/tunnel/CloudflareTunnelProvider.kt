@@ -86,6 +86,7 @@ class CloudflareTunnelProvider
         ) {
             _status.value = TunnelStatus.Connecting
             try {
+                val extraArgs = parseCommandLineArguments(config.cloudflareTunnelExtraArgs)
                 val args =
                     mutableListOf(
                         binaryPath,
@@ -95,9 +96,10 @@ class CloudflareTunnelProvider
                         "--output",
                         "json",
                     )
-                if (config.cloudflareTunnelExtraArgs.isNotBlank()) {
-                    args.addAll(parseCommandLineArguments(config.cloudflareTunnelExtraArgs))
+                if (config.cloudflareTunnelHttp2 && !hasProtocolArg(extraArgs)) {
+                    args.addAll(listOf("--protocol", "http2"))
                 }
+                args.addAll(extraArgs)
                 val pb = ProcessBuilder(args)
                 pb.redirectErrorStream(false)
                 val proc = pb.start()
@@ -137,21 +139,22 @@ class CloudflareTunnelProvider
 
             _status.value = TunnelStatus.Connecting
             try {
-                // NOTE: exact argument order; `--output json` MUST come before `run`, and `--url`
-                // MUST NOT be passed (it breaks the control stream of a remotely-managed tunnel).
+                // NOTE: exact argument order; `--output json` (and `--protocol http2`) MUST come
+                // before `run`, and `--url` MUST NOT be passed (it breaks the control stream of a
+                // remotely-managed tunnel).
+                val extraArgs = parseCommandLineArguments(config.cloudflareTunnelExtraArgs)
                 val args =
                     mutableListOf(
                         binaryPath,
                         "tunnel",
                         "--output",
                         "json",
-                        "run",
-                        "--token",
-                        config.cloudflareTunnelToken,
                     )
-                if (config.cloudflareTunnelExtraArgs.isNotBlank()) {
-                    args.addAll(parseCommandLineArguments(config.cloudflareTunnelExtraArgs))
+                if (config.cloudflareTunnelHttp2 && !hasProtocolArg(extraArgs)) {
+                    args.addAll(listOf("--protocol", "http2"))
                 }
+                args.addAll(listOf("run", "--token", config.cloudflareTunnelToken))
+                args.addAll(extraArgs)
                 val pb = ProcessBuilder(args)
                 pb.redirectErrorStream(false)
                 val proc = pb.start()
@@ -351,6 +354,12 @@ class CloudflareTunnelProvider
                     pathIsRoot &&
                     hasNoExtraParts
             }
+
+            /** True when the parsed extra arguments already specify a `--protocol` flag. */
+            internal fun hasProtocolArg(args: List<String>): Boolean =
+                args.any { arg ->
+                    arg == "--protocol" || arg.startsWith("--protocol=")
+                }
 
             /**
              * Parses a raw command-line argument string into discrete tokens,

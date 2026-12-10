@@ -196,11 +196,40 @@ fun TunnelSettingsScreen(
                 }
             }
 
-            // Cloudflare extra arguments
+            // Cloudflare HTTP/2 protocol & extra arguments
             AnimatedVisibility(
                 visible = serverConfig.tunnelProvider == TunnelProviderType.CLOUDFLARE,
             ) {
                 Column {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier =
+                            Modifier.fillMaxWidth().toggleable(
+                                value = serverConfig.cloudflareTunnelHttp2,
+                                enabled = isEnabled,
+                                role = Role.Switch,
+                                onValueChange = viewModel::updateCloudflareTunnelHttp2,
+                            ),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.remote_access_cloudflare_http2_label),
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                            Text(
+                                text = stringResource(R.string.remote_access_cloudflare_http2_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = serverConfig.cloudflareTunnelHttp2,
+                            onCheckedChange = null,
+                            enabled = isEnabled,
+                            modifier = Modifier.minimumInteractiveComponentSize(),
+                        )
+                    }
                     Spacer(modifier = Modifier.height(8.dp))
                     CloudflareExtraArgsField(
                         extraArgs = cloudflareExtraArgsInput,

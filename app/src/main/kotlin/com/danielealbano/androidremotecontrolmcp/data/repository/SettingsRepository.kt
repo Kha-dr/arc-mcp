@@ -193,6 +193,9 @@ interface SettingsRepository :
     /** Updates the optional extra command-line arguments for Cloudflare tunnel. */
     suspend fun updateCloudflareTunnelExtraArgs(extraArgs: String)
 
+    /** Enables or disables forcing HTTP/2 (`--protocol http2`) for Cloudflare tunnel. */
+    suspend fun updateCloudflareTunnelHttp2(enabled: Boolean)
+
     /** Updates the file size limit for file operations (in MB). */
     suspend fun updateFileSizeLimit(limitMb: Int)
 

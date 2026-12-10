@@ -63,6 +63,7 @@ private val TUNNEL_PROVIDER_KEY = stringPreferencesKey("tunnel_provider")
 private val CLOUDFLARE_TUNNEL_MODE_KEY = stringPreferencesKey("cloudflare_tunnel_mode")
 private val CLOUDFLARE_TUNNEL_TOKEN_KEY = stringPreferencesKey("cloudflare_tunnel_token")
 private val CLOUDFLARE_TUNNEL_EXTRA_ARGS_KEY = stringPreferencesKey("cloudflare_tunnel_extra_args")
+private val CLOUDFLARE_TUNNEL_HTTP2_KEY = booleanPreferencesKey("cloudflare_tunnel_http2")
 private val FILE_SIZE_LIMIT_KEY = intPreferencesKey("file_size_limit_mb")
 private val DOWNLOAD_TIMEOUT_KEY = intPreferencesKey("download_timeout_seconds")
 private val DEVICE_SLUG_KEY = stringPreferencesKey("device_slug")
@@ -136,6 +137,7 @@ private fun mapPreferencesToServerConfig(prefs: Preferences): ServerConfig {
                 ?: CloudflareTunnelMode.FREE,
         cloudflareTunnelToken = prefs[CLOUDFLARE_TUNNEL_TOKEN_KEY] ?: "",
         cloudflareTunnelExtraArgs = prefs[CLOUDFLARE_TUNNEL_EXTRA_ARGS_KEY] ?: "",
+        cloudflareTunnelHttp2 = prefs[CLOUDFLARE_TUNNEL_HTTP2_KEY] ?: true,
         fileSizeLimitMb = prefs[FILE_SIZE_LIMIT_KEY] ?: ServerConfig.DEFAULT_FILE_SIZE_LIMIT_MB,
         allowHttpDownloads = prefs[ALLOW_HTTP_DOWNLOADS_KEY] ?: false,
         allowUnverifiedHttpsCerts = prefs[ALLOW_UNVERIFIED_HTTPS_KEY] ?: false,
@@ -280,7 +282,7 @@ private fun logPrivacyModeDiff(
  *
  * @property dataStore The Preferences DataStore instance provided by Hilt.
  */
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions", "LargeClass")
 class SettingsRepositoryImpl
     @Inject
     constructor(
@@ -562,6 +564,14 @@ class SettingsRepositoryImpl
             ) { o, n ->
                 "Cloudflare tunnel extra arguments changed $o → $n"
             }
+
+        override suspend fun updateCloudflareTunnelHttp2(enabled: Boolean) {
+            dataStore.edit { prefs ->
+                val old = prefs[CLOUDFLARE_TUNNEL_HTTP2_KEY] ?: true
+                prefs[CLOUDFLARE_TUNNEL_HTTP2_KEY] = enabled
+                logToggle("cloudflare_tunnel_http2", old, enabled, "Cloudflare tunnel HTTP/2 protocol")
+            }
+        }
 
         override suspend fun updateFileSizeLimit(limitMb: Int) =
             logScalarChange(

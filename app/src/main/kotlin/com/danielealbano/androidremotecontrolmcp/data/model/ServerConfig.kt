@@ -23,6 +23,8 @@ package com.danielealbano.androidremotecontrolmcp.data.model
  * @property tunnelProvider The tunnel provider type (Cloudflare).
  * @property cloudflareTunnelMode The Cloudflare tunnel mode (Free quick tunnel vs token-based named tunnel).
  * @property cloudflareTunnelToken The Cloudflare tunnel token (required when using token mode).
+ * @property cloudflareTunnelHttp2 Whether to pass `--protocol http2` to `cloudflared`
+ *   (avoids UDP/QUIC stalls on Wi-Fi sleep).
  * @property fileSizeLimitMb File size limit for file operations (in MB).
  * @property allowHttpDownloads Whether HTTP (non-HTTPS) downloads are allowed.
  * @property allowUnverifiedHttpsCerts Whether unverified HTTPS certs are accepted for downloads.
@@ -59,6 +61,7 @@ data class ServerConfig(
     val cloudflareTunnelMode: CloudflareTunnelMode = CloudflareTunnelMode.FREE,
     val cloudflareTunnelToken: String = "",
     val cloudflareTunnelExtraArgs: String = "",
+    val cloudflareTunnelHttp2: Boolean = true,
     val fileSizeLimitMb: Int = DEFAULT_FILE_SIZE_LIMIT_MB,
     val allowHttpDownloads: Boolean = false,
     val allowUnverifiedHttpsCerts: Boolean = false,

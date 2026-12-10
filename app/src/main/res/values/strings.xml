@@ -308,6 +308,8 @@
     <string name="remote_access_cloudflare_extra_args_label">Extra Arguments</string>
     <string name="remote_access_cloudflare_extra_args_hint">--edge region1.v2.argotunnel.com:7844</string>
     <string name="remote_access_cloudflare_extra_args_help">Optional flags passed to cloudflared (e.g. specify --edge to bypass DNS issues)</string>
+    <string name="remote_access_cloudflare_http2_label">Force HTTP/2 protocol</string>
+    <string name="remote_access_cloudflare_http2_desc">Pass --protocol http2 to cloudflared to avoid UDP/QUIC stalls when Wi-Fi sleeps.</string>
     <string name="remote_access_cloudflare_service_url_help">In your Cloudflare dashboard, set this tunnel\'s Public Hostname → Service to:</string>
     <string name="remote_access_cloudflare_service_url_copy">Copy service URL</string>
     <string name="remote_access_tunnel_local_port_label">Tunnel local port</string>

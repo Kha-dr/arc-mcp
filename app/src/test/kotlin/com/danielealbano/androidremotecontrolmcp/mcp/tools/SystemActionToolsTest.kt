@@ -3,6 +3,7 @@ package com.danielealbano.androidremotecontrolmcp.mcp.tools
 import com.danielealbano.androidremotecontrolmcp.mcp.McpToolException
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.AccessibilityServiceProvider
 import com.danielealbano.androidremotecontrolmcp.services.accessibility.ActionExecutor
+import com.danielealbano.androidremotecontrolmcp.services.accessibility.ScreenInfo
 import com.danielealbano.androidremotecontrolmcp.services.power.ScreenWakeManager
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -364,11 +365,15 @@ class SystemActionToolsTest {
 
         @BeforeEach
         fun setUp() {
-            handler = WakeScreenHandler(mockScreenWakeManager)
+            handler = WakeScreenHandler(mockScreenWakeManager, mockActionExecutor, mockAccessibilityServiceProvider)
+            every { mockScreenWakeManager.isKeyguardLocked() } returns false
+            every { mockScreenWakeManager.isKeyguardSecure() } returns false
+            every { mockAccessibilityServiceProvider.getScreenInfo() } returns
+                ScreenInfo(width = 1080, height = 2400, densityDpi = 420, orientation = ScreenInfo.ORIENTATION_PORTRAIT)
         }
 
         @Test
-        @DisplayName("returns already awake when screen is interactive")
+        @DisplayName("returns already awake when screen is interactive and unlocked")
         fun returnsAlreadyAwakeWhenInteractive() =
             runTest {
                 every { mockScreenWakeManager.isScreenInteractive() } returns true
@@ -379,11 +384,11 @@ class SystemActionToolsTest {
             }
 
         @Test
-        @DisplayName("wakes screen when screen is off")
+        @DisplayName("wakes screen when screen is off and unlocked")
         fun wakesScreenWhenOff() =
             runTest {
                 every { mockScreenWakeManager.isScreenInteractive() } returns false
-                every { mockScreenWakeManager.wakeScreen() } returns true
+                coEvery { mockScreenWakeManager.wakeScreen() } returns true
 
                 val result = handler.execute(null)
 
@@ -391,11 +396,55 @@ class SystemActionToolsTest {
             }
 
         @Test
+        @DisplayName("wakes screen and dismisses swipe lock screen")
+        fun wakesScreenAndDismissesSwipeLockScreen() =
+            runTest {
+                every { mockScreenWakeManager.isScreenInteractive() } returns false
+                coEvery { mockScreenWakeManager.wakeScreen() } returns true
+                every { mockScreenWakeManager.isKeyguardLocked() } returnsMany listOf(true, false)
+                coEvery { mockActionExecutor.swipe(any(), any(), any(), any(), any()) } returns Result.success(Unit)
+
+                val result = handler.execute(null)
+
+                coVerify(exactly = 1) { mockActionExecutor.swipe(540f, 2040f, 540f, 480f, 300L) }
+                assertTextContentResponse(result, "Screen woken and swipe lock screen dismissed")
+            }
+
+        @Test
+        @DisplayName("dismisses swipe lock screen when screen is already awake")
+        fun dismissesSwipeLockScreenWhenAlreadyAwake() =
+            runTest {
+                every { mockScreenWakeManager.isScreenInteractive() } returns true
+                every { mockScreenWakeManager.isKeyguardLocked() } returnsMany listOf(true, false)
+                coEvery { mockActionExecutor.swipe(any(), any(), any(), any(), any()) } returns Result.success(Unit)
+
+                val result = handler.execute(null)
+
+                coVerify(exactly = 1) { mockActionExecutor.swipe(540f, 2040f, 540f, 480f, 300L) }
+                assertTextContentResponse(result, "Swipe lock screen dismissed")
+            }
+
+        @Test
+        @DisplayName("reports secure lock screen without swiping")
+        fun reportsSecureLockScreenWithoutSwiping() =
+            runTest {
+                every { mockScreenWakeManager.isScreenInteractive() } returns false
+                coEvery { mockScreenWakeManager.wakeScreen() } returns true
+                every { mockScreenWakeManager.isKeyguardLocked() } returns true
+                every { mockScreenWakeManager.isKeyguardSecure() } returns true
+
+                val result = handler.execute(null)
+
+                coVerify(exactly = 0) { mockActionExecutor.swipe(any(), any(), any(), any(), any()) }
+                assertTextContentResponse(result, "secure lock screen")
+            }
+
+        @Test
         @DisplayName("throws ActionFailed when wakeScreen returns false")
         fun throwsActionFailedWhenWakeFails() =
             runTest {
                 every { mockScreenWakeManager.isScreenInteractive() } returns false
-                every { mockScreenWakeManager.wakeScreen() } returns false
+                coEvery { mockScreenWakeManager.wakeScreen() } returns false
 
                 assertThrows<McpToolException.ActionFailed> { handler.execute(null) }
             }

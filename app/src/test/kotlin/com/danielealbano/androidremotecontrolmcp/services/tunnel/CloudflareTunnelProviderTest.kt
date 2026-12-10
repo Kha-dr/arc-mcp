@@ -569,13 +569,47 @@ class CloudflareTunnelProviderTest {
             }
 
         @Test
-        fun `free mode with blank extra args launches fixed args only`() =
+        fun `free mode with blank extra args includes http2 protocol by default`() =
             runBlocking {
                 val argsFile = newArgsFile()
                 every { mockBinaryResolver.resolve() } returns fakeBinaryRecordingArgs(argsFile)
                 val provider = createProvider()
 
                 provider.start(8080, ServerConfig(cloudflareTunnelExtraArgs = "   "))
+                val argv = awaitRecordedArgs(argsFile)
+
+                assertEquals(
+                    listOf("tunnel", "--url", "http://localhost:8080", "--output", "json", "--protocol", "http2"),
+                    argv,
+                )
+                provider.stop()
+            }
+
+        @Test
+        fun `token mode with blank extra args includes http2 protocol before run by default`() =
+            runBlocking {
+                val argsFile = newArgsFile()
+                every { mockBinaryResolver.resolve() } returns fakeBinaryRecordingArgs(argsFile)
+                val provider = createProvider()
+
+                provider.start(8080, tokenConfig().copy(cloudflareTunnelExtraArgs = "   "))
+                val argv = awaitRecordedArgs(argsFile)
+
+                assertEquals(
+                    listOf("tunnel", "--output", "json", "--protocol", "http2", "run", "--token", "fake-token"),
+                    argv,
+                )
+                provider.stop()
+            }
+
+        @Test
+        fun `free mode omits http2 protocol when disabled`() =
+            runBlocking {
+                val argsFile = newArgsFile()
+                every { mockBinaryResolver.resolve() } returns fakeBinaryRecordingArgs(argsFile)
+                val provider = createProvider()
+
+                provider.start(8080, ServerConfig(cloudflareTunnelHttp2 = false))
                 val argv = awaitRecordedArgs(argsFile)
 
                 assertEquals(
@@ -586,13 +620,13 @@ class CloudflareTunnelProviderTest {
             }
 
         @Test
-        fun `token mode with blank extra args launches fixed args only`() =
+        fun `token mode omits http2 protocol when disabled`() =
             runBlocking {
                 val argsFile = newArgsFile()
                 every { mockBinaryResolver.resolve() } returns fakeBinaryRecordingArgs(argsFile)
                 val provider = createProvider()
 
-                provider.start(8080, tokenConfig().copy(cloudflareTunnelExtraArgs = "   "))
+                provider.start(8080, tokenConfig().copy(cloudflareTunnelHttp2 = false))
                 val argv = awaitRecordedArgs(argsFile)
 
                 assertEquals(
@@ -611,7 +645,10 @@ class CloudflareTunnelProviderTest {
 
                 provider.start(
                     8080,
-                    ServerConfig(cloudflareTunnelExtraArgs = "--custom-flag=\"hello world\""),
+                    ServerConfig(
+                        cloudflareTunnelHttp2 = false,
+                        cloudflareTunnelExtraArgs = "--custom-flag=\"hello world\"",
+                    ),
                 )
                 val argv = awaitRecordedArgs(argsFile)
 
